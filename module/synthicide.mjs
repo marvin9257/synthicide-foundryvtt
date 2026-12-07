@@ -353,7 +353,7 @@ function applySheetStyleMode(mode) {
   const doc = globalThis.document;
   if (!doc) return;
 
-  const roots = [doc.body, doc.documentElement].filter(Boolean);
+  const roots = [doc.body, doc.documentElement].filter(Boolean); // Filters out null and undefined from array
   for (const root of roots) {
     root.classList.remove(
       'synthicide-style-classic',
