@@ -43,6 +43,18 @@ SYNTHICIDE.SHOCK_FLAVOR_KEYS = {
   [SYNTHICIDE.SHOCK_OUTCOMES.MINUS_ONE]: 'SYNTHICIDE.Chat.Shock.FailureMinusOne',
 };
 
+SYNTHICIDE.SETUP_MODES = {
+  NONE: 'none',
+  AIM: 'aim',
+  CRIT: 'crit',
+};
+
+SYNTHICIDE.SETUP_MODE_OPTIONS = [
+  { value: SYNTHICIDE.SETUP_MODES.NONE, label: 'SYNTHICIDE.Roll.Dialog.SetupNone' },
+  { value: SYNTHICIDE.SETUP_MODES.AIM, label: 'SYNTHICIDE.Roll.Dialog.SetupAim' },
+  { value: SYNTHICIDE.SETUP_MODES.CRIT, label: 'SYNTHICIDE.Roll.Dialog.SetupCrit' },
+];
+
 // Shared dropdown options for bodyType and brainType
 SYNTHICIDE.bodyBrainTypes = {
   Organic: 'SYNTHICIDE.Item.BodyType.Organic',

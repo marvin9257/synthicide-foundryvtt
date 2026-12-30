@@ -84,7 +84,7 @@ export class DemolitionCardSystemData extends CombatCardSystemData {
   }
 
   get equation() {
-    return String(this.parent?.roll?.result || this.parent?.roll?.formula || '');
+    return String(this.parent?.rolls?.[0]?.result || this.parent?.rolls?.[0]?.formula || '');
   }
 
   get equationTerms() {

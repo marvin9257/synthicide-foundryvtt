@@ -1,7 +1,7 @@
 import SYNTHICIDE from '../helpers/config.mjs';
 import { hasWeaponFeature } from './weapon-proficiency-rules.mjs';
 import { SpecializationData } from './specialization-data.mjs';
-import { FORMULA_ATTACK, hasWeaponModification } from './modifiers.mjs';
+import { FORMULA_ATTACK, FORMULA_ATTACK_AIM, hasWeaponModification } from './modifiers.mjs';
 import { getSpreadCollateralTokens, calculateVirtualDistanceBetweenTokens } from '../canvas/synthicide-virtual-ruler-utils.mjs';
 import { localize, normalizeMessageMode } from './roll-utils.mjs';
 import { SynthicideChatMessage } from '../documents/synthicide-chat-message.mjs';
@@ -12,6 +12,9 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
   const messageMode = normalizeMessageMode(ctx.input.messageMode);
   const attackRangeContext = ctx.attackRangeContext;
   const specializationContext = ctx.specialization || {};
+  const setupMode = [SYNTHICIDE.SETUP_MODES.AIM, SYNTHICIDE.SETUP_MODES.CRIT].includes(ctx.input.setupMode)
+    ? ctx.input.setupMode
+    : SYNTHICIDE.SETUP_MODES.NONE;
 
   if (attackRangeContext?.isImpossible) {
     ui.notifications.warn(localize('SYNTHICIDE.Roll.Warnings.MeleeOutOfRange'));
@@ -20,7 +23,8 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
 
   // 1. Evaluate the Roll
   const effectiveRollData = rollData ?? ctx.rollData;
-  const evaluatedRoll = await new Roll(FORMULA_ATTACK, effectiveRollData).evaluate();
+  const formula = setupMode === SYNTHICIDE.SETUP_MODES.AIM ? FORMULA_ATTACK_AIM : FORMULA_ATTACK;
+  const evaluatedRoll = await new Roll(formula, effectiveRollData).evaluate();
   const attackTotal = Number(evaluatedRoll.total ?? 0);
 
   // 2. Fetch Target and Shield Details dynamically
@@ -79,6 +83,7 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
     extraDamageDice: Number(resolvedInput.extraDamageDice ?? 0),
     baneDamageBonus: Number(resolvedInput.baneDamageBonus ?? 0),
     slugShotActive: !!(resolvedInput.slugShotActive),
+    setupMode,
     weaponModifications: Array.isArray(sourceItem?.system?.modifications) 
       ? sourceItem.system.modifications 
       : sourceItem?.system?.modifications instanceof Set 

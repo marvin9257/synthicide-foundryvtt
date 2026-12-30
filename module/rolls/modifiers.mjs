@@ -14,6 +14,7 @@ import { normalizeAttributeKey } from './roll-utils.mjs';
 export const ATTRIBUTE_COMBAT = 'combat';
 export const FORMULA_CHALLENGE = '1d10 + @attribute + @misc + @modifiers';
 export const FORMULA_ATTACK = '1d10 + @attribute + @misc + @attackBonus + @modifiers';
+export const FORMULA_ATTACK_AIM = '1d10 * 2 + @attribute + @misc + @attackBonus + @modifiers';
 
 export function parseNumeric(value, fallback = 0) {
   const parsed = Number(value);

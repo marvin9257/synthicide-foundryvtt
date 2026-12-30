@@ -1,3 +1,4 @@
+import SYNTHICIDE from "../../helpers/config.mjs";
 import { buildEquationTerms, formatRollModifiers, formatSignedNumber, localize } from "../../rolls/roll-utils.mjs";
 import { buildWeaponSpecializationMetadataRows } from "../../rolls/weapon-proficiency-rules.mjs";
 import { CombatCardSystemData } from "./combat-card.mjs";
@@ -35,6 +36,11 @@ export class DamageCardSystemData extends CombatCardSystemData {
     schema.slugShotActive = new fields.BooleanField({ required: false, initial: false });
     schema.baseDamageBonus = new fields.NumberField({ required: false, integer: true, initial: 0 });
     schema.dmgMultiplier = new fields.NumberField({ required: false, integer: true, initial: 0 });
+    schema.setupMode = new fields.StringField({
+      required: false,
+      choices: Object.values(SYNTHICIDE.SETUP_MODES),
+      initial: SYNTHICIDE.SETUP_MODES.NONE,
+    });
     
     // 6. Source Metadata Tracking Properties
     schema.source = new fields.StringField({ required: false, blank: true, initial: '' });
@@ -95,9 +101,10 @@ get flavor() {
       return `${this.d10} x ${this.dmgMultiplier}`;
     }
     const visualMod = this.actorModifierTotal !== 0 ? ` ${formatSignedNumber(this.actorModifierTotal)}` : '';
+    const die = this.setupMode === SYNTHICIDE.SETUP_MODES.CRIT ? `${this.d10} x 2` : `${this.d10}`;
     return this.extraDamageDice > 0 
-      ? `${this.d10} + ${this.attributeValue} + ${this.damageBonus}${visualMod} + ${this.extraDamageDice}d10` 
-      : `${this.d10} + ${this.attributeValue} + ${this.damageBonus}${visualMod}`;
+      ? `${die} + ${this.attributeValue} + ${this.damageBonus}${visualMod} + ${this.extraDamageDice}d10`
+      : `${die} + ${this.attributeValue} + ${this.damageBonus}${visualMod}`;
   }
 
   get equationTerms() {
@@ -134,6 +141,12 @@ get flavor() {
     }
     if (this.slugShotActive) {
       rows.push({ label: localize('SYNTHICIDE.Roll.Card.SlugShotMode'), value: '+2 DMG' });
+    }
+    if (this.setupMode === SYNTHICIDE.SETUP_MODES.CRIT) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.Setup'),
+        value: localize('SYNTHICIDE.Roll.Dialog.SetupCrit'),
+      });
     }
     if (this.baneDamageBonus !== 0) {
       rows.push({ label: localize('SYNTHICIDE.Roll.Card.BaneTuneBonus'), value: `+${this.baneDamageBonus} DMG` });

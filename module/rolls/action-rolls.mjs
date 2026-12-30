@@ -1,3 +1,4 @@
+import SYNTHICIDE from '../helpers/config.mjs';
 import { localize, normalizeMessageMode } from './roll-utils.mjs';
 import { getControlledActor } from '../helpers/get-controlled-actor.mjs';
 import { renderActionRollDialog, buildDialogDefaults } from './dialogs.mjs';
@@ -156,7 +157,13 @@ export async function executeDerivedDamageRoll({ sourceMessage, userMessageMode 
     extraDamageTotal = extraDamageRoll.total;
   }
 
-  const damageTotal = Number(messageRollData.d10 ?? 0)
+  const setupMode = messageRollData.setupMode === SYNTHICIDE.SETUP_MODES.CRIT
+    ? SYNTHICIDE.SETUP_MODES.CRIT
+    : SYNTHICIDE.SETUP_MODES.NONE;
+  const damageDie = setupMode === SYNTHICIDE.SETUP_MODES.CRIT
+    ? Number(messageRollData.d10 ?? 0) * 2
+    : Number(messageRollData.d10 ?? 0);
+  const damageTotal = damageDie
     + damageAttributeValue
     + Number(messageRollData.damageBonus ?? 0)
     + extraDamageTotal;
@@ -172,7 +179,7 @@ export async function executeDerivedDamageRoll({ sourceMessage, userMessageMode 
   const controlledActor = getControlledActor();
   const controlledToken = sourceToken ?? (controlledActor?.uuid === actor?.uuid ? getActorToken(controlledActor) : null);
   const ctx = buildRollContext({ actor, actorToken: controlledToken, sourceItem: null, subtype: 'damage', attributeKey: 'combat', input: {
-    d10: messageRollData.d10,
+    d10: damageDie,
     damageBonus: messageRollData.damageBonus,
     baneDamageBonus: Number(messageRollData.baneDamageBonus ?? 0),
     shockRdBonus: Number(messageRollData.shockRdBonus ?? 0),
@@ -186,6 +193,7 @@ export async function executeDerivedDamageRoll({ sourceMessage, userMessageMode 
     lethal: effectiveLethal,
     extraDamageDice,
     specialAmmoUsed: messageRollData.specialAmmoUsed ?? 'none',
+    setupMode,
     messageMode,
     userId: game.user.id,
     rollModifiers: messageRollData.rollModifiers
@@ -193,7 +201,7 @@ export async function executeDerivedDamageRoll({ sourceMessage, userMessageMode 
 
   // attach rollData snapshot to context for completeness
   ctx.rollData.attribute = damageAttributeValue;
-  ctx.rollData.d10 = messageRollData.d10;
+  ctx.rollData.d10 = damageDie;
   ctx.rollData.damageBonus = messageRollData.damageBonus;
   ctx.prepareRoll({ includeSpecialization: true }); //needed?
 
@@ -227,6 +235,7 @@ export async function executeDerivedDamageRoll({ sourceMessage, userMessageMode 
     baneDamageBonus: Number(messageRollData.baneDamageBonus ?? 0),
     doubleShotBonus: Number(messageRollData.doubleShotBonus ?? 0),
     slugShotActive: Boolean(messageRollData.slugShotActive),
+    setupMode,
     baseDamageBonus: Number(ctx.input.baseDamageBonus ?? 0),
     hideAttributeRow: messageIsPlanted,
     dmgMultiplier: 0, 

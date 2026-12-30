@@ -1,4 +1,5 @@
 // module/data/cards/attack-card.mjs
+import SYNTHICIDE from "../../helpers/config.mjs";
 import { buildEquationTerms, localize, getAttributeLabel } from "../../rolls/roll-utils.mjs";
 import { CombatCardSystemData } from "./combat-card.mjs";
 import { buildWeaponSpecializationMetadataRows } from "../../rolls/weapon-proficiency-rules.mjs";
@@ -35,6 +36,11 @@ export class AttackCardSystemData extends CombatCardSystemData {
     schema.extraDamageDice = new fields.NumberField({...requiredInteger, initial: 0});
     schema.baneDamageBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.slugShotActive = new fields.BooleanField({ required: false, initial: false });
+    schema.setupMode = new fields.StringField({
+      required: false,
+      choices: Object.values(SYNTHICIDE.SETUP_MODES),
+      initial: SYNTHICIDE.SETUP_MODES.NONE,
+    });
     
     // FIX: Switched to a generic ArrayField to prevent validation crashes from weapon document objects
     schema.weaponModifications = new fields.ArrayField(new fields.JSONField());
@@ -92,7 +98,7 @@ export class AttackCardSystemData extends CombatCardSystemData {
   }
 
   get equation() {
-    return String(this.parent?.roll?.result || this.parent?.roll?.formula || '');
+    return String(this.parent?.rolls?.[0]?.result || this.parent?.rolls?.[0]?.formula || '');
   }
 
   get equationTerms() {
@@ -135,6 +141,18 @@ export class AttackCardSystemData extends CombatCardSystemData {
       rows.push({
         label: localize('SYNTHICIDE.Roll.Card.SlugShotMode'),
         value: '-2 ATT, +2 DMG',
+      });
+    }
+
+    if (this.setupMode === SYNTHICIDE.SETUP_MODES.AIM) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.Setup'),
+        value: localize('SYNTHICIDE.Roll.Dialog.SetupAim'),
+      });
+    } else if (this.setupMode === SYNTHICIDE.SETUP_MODES.CRIT) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.Setup'),
+        value: localize('SYNTHICIDE.Roll.Dialog.SetupCrit'),
       });
     }
 

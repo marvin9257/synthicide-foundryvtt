@@ -59,10 +59,12 @@ const { SynthicideActor } = await import('../module/documents/actor.mjs');
 const { SynthicideChatMessage } = await import('../module/documents/synthicide-chat-message.mjs');
 const { DamageCardSystemData } = await import('../module/data/cards/damage-card.mjs');
 const { ShockCardSystemData } = await import('../module/data/cards/shock-card.mjs');
+const { AttackCardSystemData } = await import('../module/data/cards/attack-card.mjs');
 const { default: SynthicideCombat } = await import('../module/documents/combat.mjs');
 const { registerSynthicideChatContextHook } = await import('../module/documents/chatlog.mjs');
 const { executeAttackActionRoll } = await import('../module/rolls/attack-rolls.mjs');
 const { executeDerivedDamageRoll } = await import('../module/rolls/action-rolls.mjs');
+const { default: SYNTHICIDE } = await import('../module/helpers/config.mjs');
 CONFIG.ChatMessage.dataModels.shock = ShockCardSystemData;
 SynthicideChatMessage.createActionMessage = async (message) => {
   messages.push(message);
@@ -350,6 +352,96 @@ test('derived weapon damage cards floor negative totals before cinder', async ()
     delete globalThis.canvas;
     delete game.user;
   }
+});
+
+test('setup aim doubles the d10 only for the attack total', async () => {
+  const actor = { name: 'Shooter', uuid: 'Actor.shooter', type: 'sharper', system: { attributes: { combat: { value: 2 } } } };
+  const sourceItem = { name: 'Pistol', system: { weaponClass: 'ranged', bonuses: { damage: 1 } } };
+  game.user = { id: 'user', targets: { size: 0 } };
+  globalThis.canvas = { tokens: { controlled: [] } };
+  const OriginalRoll = globalThis.Roll;
+  globalThis.Roll = class {
+    constructor(formula, data = {}) {
+      this.formula = formula;
+      this.data = data;
+    }
+    async evaluate() {
+      const die = rolls.shift();
+      this.dice = [{ results: [{ result: die }] }];
+      // Like Foundry, total is getter-only and derived solely from the formula.
+      const expression = this.formula
+        .replace('1d10', die)
+        .replace(/@(\w+)/g, (_match, key) => this.data[key] ?? 0);
+      Object.defineProperty(this, 'total', {
+        configurable: true,
+        get: () => Function(`return ${expression}`)(),
+      });
+      return this;
+    }
+  };
+  const ctx = {
+    actor,
+    sourceItem,
+    input: { messageMode: 'public', setupMode: SYNTHICIDE.SETUP_MODES.AIM, attackBonus: 3, damageBonus: 1 },
+    rollData: { attribute: 2, attackBonus: 3, damageBonus: 1, modifiers: 0, actorModifierTotal: 0, rangeModifier: 0, misc: 0 },
+    attributeKey: 'combat',
+    attackRangeContext: { isImpossible: false, rangeModifier: 0 },
+    specialization: {},
+    getAmmoInfo: () => ({ specialAmmoUsed: 'none' }),
+  };
+
+  try {
+    rolls = [5];
+    await executeAttackActionRoll({ ctx });
+    const card = messages[0].systemData;
+    assert.equal(card.attackTotal, 15);
+    assert.equal(messages[0].roll.total, 15);
+    assert.equal(card.d10, 5);
+    assert.equal(card.setupMode, SYNTHICIDE.SETUP_MODES.AIM);
+    const attackCard = Object.assign(Object.create(AttackCardSystemData.prototype), {
+      parent: { rolls: [messages[0].roll] },
+    });
+    assert.equal(attackCard.equation, messages[0].roll.formula);
+  } finally {
+    delete globalThis.canvas;
+    delete game.user;
+    globalThis.Roll = OriginalRoll;
+  }
+});
+
+test('setup crit doubles the d10 only on the derived damage card', async () => {
+  const actor = makeActor({ hp: 30 });
+  actor.system.attributes.combat = { value: 2 };
+  game.user = { id: 'user', isGM: true };
+  globalThis.canvas = { tokens: { controlled: [] } };
+  foundry.utils.fromUuidSync = () => actor;
+  const attack = {
+    subtype: 'attack',
+    hit: true,
+    actorUuid: actor.uuid,
+    d10: 3,
+    attributeValue: 2,
+    damageBonus: 4,
+    setupMode: SYNTHICIDE.SETUP_MODES.CRIT,
+    specialAmmoUsed: 'none',
+  };
+  const sourceMessage = { id: 'attack', getCardPayload: () => attack, speaker: {} };
+
+  await executeDerivedDamageRoll({ sourceMessage });
+  const card = messages.at(-1).systemData;
+  assert.equal(card.d10, 3);
+  assert.equal(card.total, 12);
+  assert.equal(card.setupMode, SYNTHICIDE.SETUP_MODES.CRIT);
+
+  // Extra damage dice are not doubled by Crit.
+  attack.extraDamageDice = 1;
+  rolls = [4];
+  await executeDerivedDamageRoll({ sourceMessage });
+  assert.equal(messages.at(-1).systemData.total, 16);
+
+  delete foundry.utils.fromUuidSync;
+  delete globalThis.canvas;
+  delete game.user;
 });
 
 test('direct negative damage is rejected without changing the barrier', async () => {
