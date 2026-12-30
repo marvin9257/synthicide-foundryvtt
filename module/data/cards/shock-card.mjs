@@ -1,4 +1,5 @@
 import SYNTHICIDE from "../../helpers/config.mjs";
+import { formatRollModifiers, formatSignedNumber } from "../../rolls/roll-utils.mjs";
 import { BaseCardSystemData } from "./base-card.mjs";
 
 // DataModels for Synthicide ChatMessage card types (v14+)
@@ -13,6 +14,8 @@ export class ShockCardSystemData extends BaseCardSystemData {
     schema.shockThreshold = new fields.NumberField({...requiredInteger, initial: 0});
     schema.rd = new fields.NumberField({...requiredInteger, initial: 0});
     schema.toughnessValue = new fields.NumberField({...requiredInteger, initial: 0});
+    schema.modifiers = new fields.NumberField({ required: false, integer: true, initial: 0 });
+    schema.modifierDetails = new fields.ArrayField(new fields.ObjectField(), { required: false, initial: [] });
     schema.outcome = new fields.StringField({...requiredBlankString});
     schema.lethal = new fields.NumberField({...requiredInteger, initial: 0});
     schema.rollTotal = new fields.NumberField({ required: false, initial: 0 });
@@ -62,14 +65,20 @@ export class ShockCardSystemData extends BaseCardSystemData {
     if (this.isLethal) {
       return `${game.i18n.localize("SYNTHICIDE.Roll.Card.InstantDeath")} (${game.i18n.localize("SYNTHICIDE.Roll.Card.LethalShort")}: ${this.lethal} >= AD: ${this.armorDefense})`;
     }
-    return this.d10 > 0 ? `${this.d10} + ${this.toughnessValue}` : `${this.toughnessValue}`;
+    const base = this.d10 > 0 ? `${this.d10} + ${this.toughnessValue}` : `${this.toughnessValue}`;
+    const modifiers = Number(this.modifiers ?? 0);
+    return modifiers ? `${base} ${formatSignedNumber(modifiers)}` : base;
   }
 
   get equationTerms() {
     if (this.isLethal) return [];
-    return [
+    const terms = [
       { label: game.i18n.localize("SYNTHICIDE.Attribute.Toughness.long"), value: this.toughnessValue }
     ];
+    if (this.modifiers) {
+      terms.push({ label: game.i18n.localize("SYNTHICIDE.Roll.Dialog.RollModifiers"), value: this.modifiers });
+    }
+    return terms;
   }
 
   get metadataRows() {
@@ -86,6 +95,9 @@ export class ShockCardSystemData extends BaseCardSystemData {
       { label: game.i18n.localize("SYNTHICIDE.Roll.Card.Difficulty"), value: this.rd },
       { label: game.i18n.localize("SYNTHICIDE.Roll.Card.DamageResultApplied"), value: this.damageRemaining }
     );
+    for (const modifier of formatRollModifiers(this.modifierDetails)) {
+      rows.push({ label: modifier.label, value: modifier.valueDisplay });
+    }
     return rows;
   }
 

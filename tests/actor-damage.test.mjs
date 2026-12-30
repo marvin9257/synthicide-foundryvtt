@@ -6,6 +6,9 @@ globalThis.foundry = {
   abstract: { TypeDataModel: class {} },
   canvas: { placeables: { Region: class {} } },
   data: { fields: {} },
+  utils: {
+    getProperty: (object, path) => path.split('.').reduce((value, key) => value?.[key], object),
+  },
 };
 globalThis.ChatMessage = class {};
 globalThis.CONFIG = { ChatMessage: { dataModels: {} } };
@@ -14,6 +17,9 @@ let shockEnabled = true;
 let rolls = [];
 let messages = [];
 globalThis.game = {
+  i18n: {
+    localize: (key) => key === 'SYNTHICIDE.Roll.ModifierLabels.starvationPenalty' ? 'Starvation Penalty' : key,
+  },
   settings: {
     get: (scope) => scope === 'synthicide' ? shockEnabled : 'public',
   },
@@ -27,7 +33,7 @@ globalThis.Roll = class {
   async evaluate() {
     assert.ok(rolls.length, `Unexpected roll: ${this.formula}`);
     const die = rolls.shift();
-    this.total = die + (this.data.attribute ?? 0);
+    this.total = die + (this.data.attribute ?? 0) + (this.data.modifiers ?? 0);
     this.dice = [{ results: [{ result: die }] }];
     return this;
   }
@@ -98,6 +104,77 @@ test('meeting the shock RD succeeds but normal damage still causes dying', async
   }
 });
 
+test('shock checks use the damaged actor roll modifiers, not attack modifiers', async () => {
+  const actor = makeActor({ hp: 20 });
+  actor.system.rollModifiers = { starvationPenalty: -2 };
+  rolls = [5];
+  await actor.damageActor(22, { rollModifiers: { attackerBonus: 10 } });
+
+  const message = messages.at(-1);
+  assert.equal(message.roll.formula, '1d10 + @attribute + @modifiers');
+  assert.equal(message.systemData.rollTotal, 3);
+  assert.equal(message.systemData.modifiers, -2);
+  assert.deepEqual(message.systemData.modifierDetails, [{ key: 'starvationPenalty', value: -2 }]);
+  assert.equal(message.systemData.outcome, 'death');
+  assert.ok(actor.statuses.has('dead'));
+});
+
+test('stacked positive and negative shock modifiers can produce an RD tie', async () => {
+  const actor = makeActor({ hp: 20 });
+  actor.system.rollModifiers = { starvationPenalty: -2, resistance: 1 };
+  rolls = [5];
+  await actor.damageActor(22);
+
+  const message = messages.at(-1);
+  assert.equal(message.systemData.rollTotal, 4);
+  assert.equal(message.systemData.modifiers, -1);
+  assert.deepEqual(message.systemData.modifierDetails, [
+    { key: 'starvationPenalty', value: -2 },
+    { key: 'resistance', value: 1 },
+  ]);
+  assert.equal(message.systemData.outcome, 'success');
+  assert.ok(actor.statuses.has('bleeding'));
+});
+
+test('a positive roll modifier can turn a failed shock check into a success', async () => {
+  const actor = makeActor({ hp: 30 });
+  actor.system.rollModifiers = { resilience: 1 };
+  rolls = [3];
+  await actor.damageActor(22);
+
+  assert.equal(messages.at(-1).systemData.rollTotal, 4);
+  assert.equal(messages.at(-1).systemData.outcome, 'success');
+  assert.equal(actor.system.hitPoints.value, 8);
+  assert.equal(actor.statuses.size, 0);
+});
+
+test('shock card displays modifier totals and individual contributions', () => {
+  const card = Object.assign(Object.create(ShockCardSystemData.prototype), {
+    d10: 5,
+    toughnessValue: 0,
+    modifiers: -1,
+    modifierDetails: [{ key: 'starvationPenalty', value: -2 }, { key: 'resistance', value: 1 }],
+    shockThreshold: 18,
+    rd: 4,
+    damageRemaining: 22,
+  });
+  assert.equal(card.equation, '5 + 0 -1');
+  assert.deepEqual(card.equationTerms.at(-1), {
+    label: 'SYNTHICIDE.Roll.Dialog.RollModifiers',
+    value: -1,
+  });
+  assert.deepEqual(card.metadataRows.slice(-2), [
+    { label: 'Starvation Penalty', value: '-2' },
+    { label: 'Resistance', value: '+1' },
+  ]);
+
+  card.modifiers = 0;
+  assert.equal(card.equation, '5 + 0');
+  assert.equal(card.metadataRows.length, 5);
+  delete card.modifierDetails;
+  assert.equal(card.metadataRows.length, 3);
+});
+
 test('ordinary damage to zero HP causes dying without a shock check', async () => {
   const actor = makeActor({ hp: 10 });
   await actor.damageActor(10);
@@ -148,9 +225,11 @@ test('barrier absorption includes additional damage dice', async () => {
 
 test('lethal shocks kill without a toughness roll; disabled shocks apply normal damage', async () => {
   const lethalTarget = makeActor({ hp: 30 });
+  lethalTarget.system.rollModifiers = { resilience: 10 };
   await lethalTarget.damageActor(22, { lethal: 8 });
   assert.ok(lethalTarget.statuses.has('dead'));
   assert.equal(messages.at(-1).systemData.outcome, 'lethal');
+  assert.equal(messages.at(-1).systemData.modifiers, 0);
 
   shockEnabled = false;
   const target = makeActor({ hp: 22 });

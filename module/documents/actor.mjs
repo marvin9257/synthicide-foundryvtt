@@ -1,5 +1,6 @@
 import SYNTHICIDE from "../helpers/config.mjs";
 import { resolveAmmoOnHitEffects } from "../rolls/ammo-effects.mjs";
+import { computeRollModifiers } from "../rolls/modifiers.mjs";
 import { SynthicideChatMessage } from "./synthicide-chat-message.mjs";
 
 const DAMAGEABLE_ACTOR_TYPES = new Set(['sharper', 'npc', 'vehicle']);
@@ -407,10 +408,18 @@ export class SynthicideActor extends foundry.documents.Actor {
     let rollTotal = null;
     let success = false;
     let d10Value = 0;
+    let modifierTotal = 0;
+    let modifierDetails = [];
 
     // 2. Perform the localized dice roll evaluation if the attack wasn't an auto-bypass
     if (!isLethal) {
-      roll = await new Roll('1d10 + @attribute', { attribute: toughnessValue }).evaluate();
+      const actorModifiers = computeRollModifiers(this);
+      modifierTotal = actorModifiers.total;
+      modifierDetails = actorModifiers.modifiers;
+      roll = await new Roll('1d10 + @attribute + @modifiers', {
+        attribute: toughnessValue,
+        modifiers: modifierTotal,
+      }).evaluate();
       rollTotal = Number(roll.total ?? 0);
       success = rollTotal >= shockRollDifficulty;
       d10Value = Number(roll.dice[0]?.results?.[0]?.result ?? 0);
@@ -427,6 +436,8 @@ export class SynthicideActor extends foundry.documents.Actor {
       shockThreshold,
       rd: shockRollDifficulty,
       toughnessValue,
+      modifiers: modifierTotal,
+      modifierDetails,
       outcome, // Safely defined and evaluated
       lethal,
       armorDefense,
