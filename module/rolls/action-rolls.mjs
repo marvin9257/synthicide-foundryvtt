@@ -199,7 +199,8 @@ export async function executeDerivedDamageRoll({ sourceMessage, userMessageMode 
 
   // Inject any calculated actor totals dynamically into the damage total calculation
   const actorModifierTotal = Number(ctx.rollData.actorModifierTotal ?? 0);
-  const correctedDamageTotal = damageTotal + actorModifierTotal;
+  const rawDamageTotal = damageTotal + actorModifierTotal;
+  const correctedDamageTotal = Math.max(0, rawDamageTotal);
   ctx.input.total = correctedDamageTotal;
   ctx.rollData.total = correctedDamageTotal;
 
@@ -237,8 +238,8 @@ export async function executeDerivedDamageRoll({ sourceMessage, userMessageMode 
     sourceMessageId: sourceMessage.id,
     
     // Capping fields for template context states
-    clamped: false, 
-    rawTotal: damageTotal + actorModifierTotal,
+    clamped: rawDamageTotal < 0,
+    rawTotal: rawDamageTotal,
     
     // Subsystem evaluation structures
     actorModifierTotal: actorModifierTotal,

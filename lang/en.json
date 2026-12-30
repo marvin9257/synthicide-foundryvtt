@@ -1087,6 +1087,9 @@
       "Inactive": "Inactive Effects"
     },
     "Chat": {
+      "Cinder": {
+        "InitialDamage": "Initial cinder damage against {actor}: {damage}."
+      },
       "Roll": {
         "ApplyDamage": "Apply Damage",
         "ApplyHealing": "Apply Healing"

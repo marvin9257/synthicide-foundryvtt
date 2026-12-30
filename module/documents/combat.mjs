@@ -162,6 +162,7 @@ export default class SynthicideCombat extends foundry.documents.Combat {
       await actor.damageActor(cinderDamage, {
         messageMode,
         specialAmmoUsed: 'none',
+        bypassForceBarrier: true,
       });
 
       await cinderRoll.toMessage({

@@ -32,7 +32,7 @@ Example turn: check AP/Force Barrier -> select weapon modifications if needed ->
 
 	- **Cryo:** On a successful hit the system toggles the `frozen` status on the target. `frozen` is cleared automatically at the end of the target's turn.
 
-	- **Cinder:** On hit the system applies immediate burning damage (1d10) and sets the `burning` status. At the start of the burning actor's turn the system rolls 1d10 for additional burning damage; if that roll is odd the `burning` status is removed.
+	- **Cinder:** Rolls immediate flame damage and handles burning automatically. See [Cinder and force barrier rulings](#cinder-and-force-barrier-rulings) for the calculation and assumptions.
 
 	- **Power Wounding:** Adds extra damage dice to the damage follow-up (`+2d10`) and applies a lethal override that affects shocking-strike/lethal resolution.
 
@@ -53,6 +53,16 @@ Example turn: check AP/Force Barrier -> select weapon modifications if needed ->
 	Implementation reference: [module/rolls/ammo-effects.mjs](module/rolls/ammo-effects.mjs#L1-L120) and related application logic in [module/documents/actor.mjs](module/documents/actor.mjs#L1-L320) and [module/rolls/roll-context.mjs](module/rolls/roll-context.mjs#L1-L360).
 
 Example: if Force Barrier has a positive current value and recovery rate, it can recover at turn start.
+
+## Cinder and Force Barrier Rulings
+
+The preview does not explicitly settle every interaction below. The system uses these interpretations; a GM may need to adjust HP, barrier HP, or statuses manually if the table rules differently.
+
+1. **Initial hit and barrier:** Negative calculated weapon damage is floored at 0 before cinder is rolled. The system combines the 1d10 flame damage with weapon damage before the barrier absorbs damage. For example, 8 weapon damage plus 4 flame damage against a 10 HP barrier deals 2 HP damage. The initial flame roll appears in chat even if the barrier absorbs the full combined amount. It is already included in the applied damage; do not apply that roll separately.
+2. **Burning:** If the combined hit deals no HP damage, it does not change burning, including burning already active. Otherwise an even initial flame roll leaves the target burning; an odd roll ends burning, including a previous cinder burn. This treats the burn as a single non-stacking status; whether a new odd roll ends an existing burn is a ruling.
+3. **Shocking strikes and lethality:** With shocking-strike automation enabled, the combined damage remaining after the barrier is treated as one hit for shock. Cinder has no lethal rating of its own, but the system uses the weapon's lethal rating for that combined hit, so flame damage can help trigger weapon lethality. This is a table interpretation of how the separate ratings interact. If the barrier absorbs any damage, the attack loses lethality; the system also requires remaining damage to exceed the shock threshold and be at least twice Armor Defense to trigger a shock.
+4. **Later turns:** Ongoing burning bypasses a recovered force barrier. Each turn-start roll applies its damage; an odd roll then ends burning. The bypass is a ruling because the preview does not explicitly describe a recovered barrier interacting with an existing burn.
+5. **Spread:** Cinder effects are not applied to spread collateral targets. Collateral cards use the ammo selected for the attack, including a dialog override.
 
 ## What You Must Set Manually
 

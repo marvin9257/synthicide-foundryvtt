@@ -33,8 +33,8 @@ Example: a weapon with Spread can generate collateral cards; Double Shot can inc
 2. Chat cards display equation terms and result details, including modification bonuses.
 3. A qualifying hit result enables damage follow-up actions from the chat card.
 4. Weapons with the Spread feature can generate per-target collateral cards based on the attack line through the primary target.
-5. The damage card shows a zero damage floor (damage cannot go below 0 even if modifiers reduce it).
-6. Some ammo effects are automated as part of the attack/damage flow, including Power Wounding lethal plus extra damage dice, Homing lethal plus target marking, Cryo frozen status, Cinder burning plus immediate extra damage, and Flash blind plus its turn-start recovery check.
+5. The damage card shows weapon damage before cinder damage and barriers. A negative calculated total is floored at 0, with the original total shown on the card.
+6. Some ammo effects are automated as part of the attack/damage flow, including Power Wounding lethal plus extra damage dice, Homing lethal plus target marking, Cryo frozen status, Cinder burning plus immediate extra damage, and Flash blind plus its turn-start recovery check. See [cinder rulings](combat-workflow.md#cinder-and-force-barrier-rulings) for its barrier and shock assumptions.
 7. Weapon specialization bonuses are applied automatically when your Weapon Proficiency trait matches the weapon family.
 
 Example: a weapon with Battle Assist 2 and Expert Crafting +1 can show the Combat floor and damage bonus in the chat card breakdown.

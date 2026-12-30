@@ -2,23 +2,35 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 globalThis.foundry = {
-  documents: { Actor: class {} },
+  documents: { Actor: class {}, Combat: class {} },
   abstract: { TypeDataModel: class {} },
-  canvas: { placeables: { Region: class {} } },
+  applications: { sidebar: { tabs: { ChatLog: class {} }, apps: { ChatPopout: class {} } } },
+  canvas: {
+    placeables: { Region: class {} },
+    layers: { CanvasLayer: class {} },
+    geometry: { Ray: { towardsPoint: (origin, destination) => ({ A: origin, B: destination }) } },
+  },
   data: { fields: {} },
   utils: {
     getProperty: (object, path) => path.split('.').reduce((value, key) => value?.[key], object),
+    hasProperty: (object, path) => path.split('.').reduce((value, key) => value?.[key], object) !== undefined,
   },
 };
-globalThis.ChatMessage = class {};
+globalThis.ChatMessage = class {
+  static getSpeaker({ actor }) {
+    return { alias: actor.name };
+  }
+};
 globalThis.CONFIG = { ChatMessage: { dataModels: {} } };
 
 let shockEnabled = true;
 let rolls = [];
 let messages = [];
+let rollMessages = [];
 globalThis.game = {
   i18n: {
     localize: (key) => key === 'SYNTHICIDE.Roll.ModifierLabels.starvationPenalty' ? 'Starvation Penalty' : key,
+    format: (key) => key,
   },
   settings: {
     get: (scope) => scope === 'synthicide' ? shockEnabled : 'public',
@@ -37,18 +49,30 @@ globalThis.Roll = class {
     this.dice = [{ results: [{ result: die }] }];
     return this;
   }
+
+  async toMessage(data, options) {
+    rollMessages.push({ roll: this, data, options });
+  }
 };
 
 const { SynthicideActor } = await import('../module/documents/actor.mjs');
 const { SynthicideChatMessage } = await import('../module/documents/synthicide-chat-message.mjs');
 const { ShockCardSystemData } = await import('../module/data/cards/shock-card.mjs');
+const { default: SynthicideCombat } = await import('../module/documents/combat.mjs');
+const { registerSynthicideChatContextHook } = await import('../module/documents/chatlog.mjs');
+const { executeAttackActionRoll } = await import('../module/rolls/attack-rolls.mjs');
+const { executeDerivedDamageRoll } = await import('../module/rolls/action-rolls.mjs');
 CONFIG.ChatMessage.dataModels.shock = ShockCardSystemData;
-SynthicideChatMessage.createActionMessage = async (message) => messages.push(message);
+SynthicideChatMessage.createActionMessage = async (message) => {
+  messages.push(message);
+  return { id: 'message' };
+};
 
 beforeEach(() => {
   shockEnabled = true;
   rolls = [];
   messages = [];
+  rollMessages = [];
 });
 
 function makeActor({ hp, threshold = 18, armor = 8, barrier = 0 } = {}) {
@@ -213,14 +237,224 @@ test('remaining damage at twice AD can shock but barrier absorption removes leth
   assert.equal(messages.at(-1).systemData.lethal, 0);
 });
 
-test('barrier absorption includes additional damage dice', async () => {
+test('a barrier that absorbs combined weapon and cinder damage prevents new cinder effects', async () => {
+  for (const [flame, alreadyBurning] of [[1, true], [2, false]]) {
+    const actor = makeActor({ hp: 30, barrier: 10 });
+    if (alreadyBurning) actor.statuses.add('burning');
+    rolls = [flame];
+    await actor.damageActor(8, { specialAmmoUsed: 'cinder' });
+    assert.equal(actor.system.hitPoints.value, 30);
+    assert.equal(actor.system.armorValues.forceBarrier.value, 2 - flame);
+    assert.equal(actor.statuses.has('burning'), alreadyBurning);
+    assert.equal(rollMessages.at(-1).roll.total, flame);
+  }
+});
+
+test('cinder damage can carry an otherwise blocked weapon hit through a barrier', async () => {
+  const actor = makeActor({ hp: 30, barrier: 10 });
+  rolls = [4];
+  await actor.damageActor(8, { specialAmmoUsed: 'cinder' });
+  assert.equal(actor.system.armorValues.forceBarrier.value, 0);
+  assert.equal(actor.system.hitPoints.value, 28);
+  assert.ok(actor.statuses.has('burning'));
+});
+
+test('zero cinder weapon damage rolls flame and applies barriers normally', async () => {
+  for (const [barrier, expectedHp, expectedBarrier, burning] of [
+    [0, 26, 0, true],
+    [2, 28, 0, true],
+    [5, 30, 1, false],
+  ]) {
+    const actor = makeActor({ hp: 30, barrier });
+    rolls = [4];
+    await actor.damageActor(0, { specialAmmoUsed: 'cinder' });
+    assert.equal(actor.system.hitPoints.value, expectedHp);
+    assert.equal(actor.system.armorValues.forceBarrier.value, expectedBarrier);
+    assert.equal(actor.statuses.has('burning'), burning);
+    assert.equal(rollMessages.at(-1).roll.total, 4);
+  }
+});
+
+test('zero and legacy negative cinder cards apply flame without changing zero healing', async () => {
+  const actor = makeActor({ hp: 30 });
+  let contextHook;
+  const warnings = [];
+  let card = { subtype: 'damage', total: 0, specialAmmoUsed: 'cinder' };
+  const message = { isContentVisible: true, getCardPayload: () => card };
+  globalThis.Hooks = { on: (_name, callback) => { contextHook = callback; } };
+  globalThis.ui = { notifications: { warn: (warning) => warnings.push(warning) } };
+  globalThis.canvas = { tokens: { controlled: [{ actor }] } };
+  game.user = { id: 'user' };
+  game.messages = { get: () => message };
+  try {
+    registerSynthicideChatContextHook();
+    const options = [];
+    contextHook(null, options);
+    const applyDamage = options.find((option) => option.label === 'SYNTHICIDE.Chat.Roll.ApplyDamage');
+    const applyHealing = options.find((option) => option.label === 'SYNTHICIDE.Chat.Roll.ApplyHealing');
+    const entry = { dataset: { messageId: 'message' } };
+    assert.ok(applyDamage.visible(entry));
+
+    rolls = [4];
+    await applyDamage.onClick(null, entry);
+    assert.equal(actor.system.hitPoints.value, 26);
+    assert.ok(actor.statuses.has('burning'));
+
+    card = { subtype: 'damage', total: 0, specialAmmoUsed: 'none' };
+    await applyDamage.onClick(null, entry);
+    card = { subtype: 'damage', total: -3, specialAmmoUsed: 'cinder' };
+    rolls = [4];
+    await applyDamage.onClick(null, entry);
+    assert.equal(actor.system.hitPoints.value, 22);
+    card = { subtype: 'damage', total: 0, specialAmmoUsed: 'cinder' };
+    await applyHealing.onClick(null, entry);
+    assert.equal(actor.system.hitPoints.value, 22);
+    assert.equal(warnings.length, 2);
+  } finally {
+    delete globalThis.Hooks;
+    delete globalThis.ui;
+    delete globalThis.canvas;
+    delete game.user;
+    delete game.messages;
+  }
+});
+
+test('derived weapon damage cards floor negative totals before cinder', async () => {
+  const actor = makeActor({ hp: 30 });
+  actor.system.attributes.combat = { value: 2 };
+  game.user = { id: 'user', isGM: true };
+  globalThis.canvas = { tokens: { controlled: [] } };
+  foundry.utils.fromUuidSync = () => actor;
+  const attack = {
+    subtype: 'attack', hit: true, actorUuid: actor.uuid, d10: 3,
+    attributeValue: 2, damageBonus: -8, specialAmmoUsed: 'cinder',
+  };
+  const sourceMessage = { id: 'attack', getCardPayload: () => attack, speaker: {} };
+  try {
+    await executeDerivedDamageRoll({ sourceMessage });
+    const card = messages.at(-1).systemData;
+    assert.equal(card.rawTotal, -3);
+    assert.equal(card.total, 0);
+    assert.equal(card.clamped, true);
+    assert.equal(card.specialAmmoUsed, 'cinder');
+
+    attack.damageBonus = -3;
+    await executeDerivedDamageRoll({ sourceMessage });
+    const positiveCard = messages.at(-1).systemData;
+    assert.equal(positiveCard.total, 2);
+    assert.equal(positiveCard.rawTotal, 2);
+    assert.equal(positiveCard.clamped, false);
+  } finally {
+    delete foundry.utils.fromUuidSync;
+    delete globalThis.canvas;
+    delete game.user;
+  }
+});
+
+test('direct negative damage is rejected without changing the barrier', async () => {
+  const actor = makeActor({ hp: 30, barrier: 5 });
+  const warnings = [];
+  globalThis.ui = { notifications: { warn: (...args) => warnings.push(args) } };
+  try {
+    assert.equal(await actor.damageActor(-3), actor);
+    assert.deepEqual(warnings, [['SYNTHICIDE.Roll.Warnings.NoDamageToApply', { localize: true }]]);
+    assert.equal(actor.system.hitPoints.value, 30);
+    assert.equal(actor.system.armorValues.forceBarrier.value, 5);
+  } finally {
+    delete globalThis.ui;
+  }
+});
+
+test('penetrating cinder uses the immediate flame roll to start or end burning', async () => {
+  for (const [flame, burning] of [[3, false], [4, true]]) {
+    const actor = makeActor({ hp: 30, barrier: 10 });
+    if (!burning) actor.statuses.add('burning');
+    rolls = [flame];
+    await actor.damageActor(12, { specialAmmoUsed: 'cinder', messageMode: 'gmroll', whisper: ['gm'] });
+    assert.equal(actor.system.hitPoints.value, 28 - flame);
+    assert.equal(actor.system.armorValues.forceBarrier.value, 0);
+    assert.equal(actor.statuses.has('burning'), burning);
+    assert.equal(rollMessages.at(-1).roll.total, flame);
+    assert.deepEqual(rollMessages.at(-1).data.whisper, ['gm']);
+    assert.equal(rollMessages.at(-1).options.messageMode, 'gmroll');
+  }
+});
+
+test('penetrating weapon and cinder damage combine for shock while barriers remove lethal', async () => {
   const actor = makeActor({ hp: 30, threshold: 22, armor: 12, barrier: 2 });
-  rolls = [3];
+  rolls = [4, 5];
   await actor.damageActor(22, { specialAmmoUsed: 'cinder', lethal: 12 });
-  assert.equal(actor.system.hitPoints.value, 7);
+  assert.equal(actor.system.hitPoints.value, 6);
   assert.ok(actor.statuses.has('burning'));
   assert.equal(actor.statuses.has('dead'), false);
-  assert.equal(messages.length, 0);
+  assert.equal(messages.at(-1).systemData.damageRemaining, 24);
+  assert.equal(messages.at(-1).systemData.lethal, 0);
+  assert.equal(messages.at(-1).systemData.outcome, 'success');
+});
+
+test('combined shock can trigger weapon lethality without a barrier', async () => {
+  const actor = makeActor({ hp: 40 });
+  rolls = [8];
+  await actor.damageActor(12, { specialAmmoUsed: 'cinder', lethal: 8 });
+  assert.ok(actor.statuses.has('dead'));
+  assert.equal(messages.at(-1).systemData.damageRemaining, 20);
+  assert.equal(messages.at(-1).systemData.outcome, 'lethal');
+  assert.equal(rollMessages.length, 1);
+});
+
+test('turn-start burning bypasses a recovered barrier and ends on an odd roll', async () => {
+  const actor = makeActor({ hp: 30, barrier: 5 });
+  actor.system.armorValues.forceBarrier.max = 10;
+  actor.system.armorValues.forceBarrier.recoveryRate = 2;
+  actor.statuses.add('burning');
+  const combat = new SynthicideCombat();
+
+  await combat._refreshForceBarrierOnStartTurn(actor);
+  rolls = [4];
+  await combat._handleBurningOnStartTurn(actor, 'public');
+  assert.equal(actor.system.armorValues.forceBarrier.value, 7);
+  assert.equal(actor.system.hitPoints.value, 26);
+  assert.ok(actor.statuses.has('burning'));
+
+  rolls = [3];
+  await combat._handleBurningOnStartTurn(actor, 'public');
+  assert.equal(actor.system.armorValues.forceBarrier.value, 7);
+  assert.equal(actor.system.hitPoints.value, 23);
+  assert.equal(actor.statuses.has('burning'), false);
+});
+
+test('cinder is excluded from spread collateral even when selected in the dialog', async () => {
+  const originalClamp = Math.clamp;
+  Math.clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+  try {
+    const target = { center: { x: 150, y: 50 }, actor: { system: { armorDefense: { value: 1 } }, itemTypes: {} } };
+    const collateral = { name: 'Collateral', bounds: { lineSegmentIntersects: () => true }, actor: { system: { armorDefense: { value: 1 } }, itemTypes: {} } };
+    const shooter = { center: { x: 50, y: 50 } };
+    globalThis.canvas = { grid: { size: 100 }, tokens: { placeables: [shooter, target, collateral] } };
+    game.user = { id: 'user', targets: { size: 1, first: () => target } };
+    const actor = { name: 'Shooter', uuid: 'Actor.shooter', system: {}, getActiveTokens: () => [shooter] };
+    const sourceItem = { name: 'Shotgun', system: { features: ['spread'], bonuses: { damage: -4 }, specialAmmo: 'cryo' } };
+    const ctx = {
+      actor,
+      sourceItem,
+      input: { messageMode: 'public' },
+      rollData: { attribute: 0, attackBonus: 0, damageBonus: 0, modifiers: 0 },
+      attributeKey: 'combat',
+      getAmmoInfo: () => ({ specialAmmoUsed: 'cinder' }),
+    };
+    rolls = [5];
+    await executeAttackActionRoll({ ctx });
+    assert.equal(messages[0].systemData.specialAmmoUsed, 'cinder');
+    assert.equal(messages[1].systemData.specialAmmoUsed, 'none');
+    assert.equal(messages[1].systemData.total, 0);
+    assert.equal(messages[1].systemData.rawTotal, -4);
+    assert.equal(messages[1].systemData.clamped, true);
+  } finally {
+    if (originalClamp === undefined) delete Math.clamp;
+    else Math.clamp = originalClamp;
+    delete globalThis.canvas;
+    delete game.user;
+  }
 });
 
 test('lethal shocks kill without a toughness roll; disabled shocks apply normal damage', async () => {

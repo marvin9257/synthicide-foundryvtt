@@ -244,18 +244,15 @@ export class SynthicideActor extends foundry.documents.Actor {
    * @returns {Promise<SynthicideActor|null>}
    */
   async damageActor(damage, options = {}) {
-    if (!damage || !DAMAGEABLE_ACTOR_TYPES.has(this.type)) return this;
+    if (damage < 0) {
+      ui.notifications.warn("SYNTHICIDE.Roll.Warnings.NoDamageToApply", {localize: true});
+      return this;
+    }
+    const zeroCinderDamage = damage === 0 && options?.specialAmmoUsed === 'cinder';
+    if ((!damage && !zeroCinderDamage) || !DAMAGEABLE_ACTOR_TYPES.has(this.type)) return this;
 
-    // A. CALCULATE CUMULATIVE DAMAGE FIRST (Before any state transitions or database locks)
-    let totalDamage = damage;
     const specialAmmo = String(options?.specialAmmoUsed ?? 'none');
     const onHitEffects = resolveAmmoOnHitEffects({ ammoKey: specialAmmo });
-
-    // Extract the extra ammo dice roll out of the inner loop and evaluate it upfront
-    if (onHitEffects?.immediateDamageDice > 0) {
-      const roll = await new Roll(`${onHitEffects.immediateDamageDice}d10`).evaluate();
-      totalDamage += Number(roll.total ?? 0);
-    }
 
     const updates = {};
     const isVehicle = this.type === 'vehicle';
@@ -263,12 +260,27 @@ export class SynthicideActor extends foundry.documents.Actor {
     const isFlashAmmo = specialAmmo === 'flash';
     const forceBarrier = Number(this.system.armorValues?.forceBarrier?.value ?? 0);
 
+    let damageRemaining = damage;
+    let cinderBurning;
+    if (!this.statuses?.has('dead') && onHitEffects.immediateDamageDice > 0) {
+      const roll = await new Roll(`${onHitEffects.immediateDamageDice}d10`).evaluate();
+      const flameDamage = Number(roll.total ?? 0);
+      damageRemaining += flameDamage;
+      cinderBurning = flameDamage % 2 === 0;
+      const { preferredMode, whisper } = this._resolveShockMessageOptions({ options });
+      await roll.toMessage({
+        speaker: ChatMessage.getSpeaker({ actor: this }),
+        flavor: game.i18n.format('SYNTHICIDE.Chat.Cinder.InitialDamage', { actor: this.name, damage: flameDamage }),
+        whisper,
+      }, { messageMode: preferredMode });
+    }
+
     // 1. Process Force Barrier Absorption
-    let damageRemaining = totalDamage;
-    if (!isFlashAmmo && forceBarrier > 0) {
-      const absorbed = Math.min(forceBarrier, damageRemaining);
-      damageRemaining -= absorbed;
-      updates['system.armorValues.forceBarrier.value'] = forceBarrier - absorbed;
+    let barrierAbsorbed = 0;
+    if (!isFlashAmmo && !options.bypassForceBarrier && forceBarrier > 0) {
+      barrierAbsorbed = Math.min(forceBarrier, damageRemaining);
+      damageRemaining -= barrierAbsorbed;
+      updates['system.armorValues.forceBarrier.value'] = forceBarrier - barrierAbsorbed;
     }
 
     const preHP = Number(this.system.hitPoints.value ?? 0);
@@ -283,7 +295,7 @@ export class SynthicideActor extends foundry.documents.Actor {
       await this.update(updates);
       
       if (damageRemaining > 0 || isFlashAmmo) {
-        await this._applySpecialAmmoOnHitEffects({ ...options, specialAmmoUsed: specialAmmo });
+        await this._applySpecialAmmoOnHitEffects({ ...options, specialAmmoUsed: specialAmmo, cinderBurning });
       }
       return this;
     }
@@ -308,7 +320,7 @@ export class SynthicideActor extends foundry.documents.Actor {
         } else {
           let shockOutcome = null;
           if (useShockingStrike && breachesThreshold) {
-            const shockArgs = { ...options, specialAmmoUsed: specialAmmo, barrierAbsorbed: totalDamage - damageRemaining };
+            const shockArgs = { ...options, specialAmmoUsed: specialAmmo, barrierAbsorbed };
             shockOutcome = await this._handleShockingStrike(damageRemaining, preHP, updates, shockArgs);
           }
 
@@ -348,7 +360,7 @@ export class SynthicideActor extends foundry.documents.Actor {
       }
              
       if (damageRemaining > 0 || isFlashAmmo) {
-        await this._applySpecialAmmoOnHitEffects({ ...options, specialAmmoUsed: specialAmmo });
+        await this._applySpecialAmmoOnHitEffects({ ...options, specialAmmoUsed: specialAmmo, cinderBurning });
       }
     }
     return this;
@@ -370,7 +382,9 @@ export class SynthicideActor extends foundry.documents.Actor {
     //if (this.statuses?.has("dead") || this.system.hitPoints.value <= -1) return;
 
     for (const effect of onHit.statusToggles) {
-      const active = effect.active !== false;
+      const active = options.specialAmmoUsed === 'cinder' && effect.id === 'burning' && typeof options.cinderBurning === 'boolean'
+        ? options.cinderBurning
+        : effect.active !== false;
       const alreadyActive = this.statuses?.has(effect.id) === true;
       if ((active && alreadyActive) || (!active && !alreadyActive)) continue;
       await this.toggleStatusEffect(effect.id, { active });

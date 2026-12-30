@@ -144,7 +144,7 @@ Example: a weapon with Battle Assist 2, Expert Crafting +1, and Arc feature show
    - Double Shot (+2 damage bonus on spread collateral cards)
    - Slug Shot (damage calculation)
    - Cryo ammo (`Frozen` status)
-   - Cinder ammo (`Burning` status, immediate `1d10`, automated turn-start burning)
+   - Cinder ammo (immediate `1d10`, conditional `Burning` status, automated turn-start burning; see [cinder rulings](combat-workflow.md#cinder-and-force-barrier-rulings))
    - Flash ammo (`Blind` status and automated turn-start recovery check)
    - Homing ammo (lethal `6` and `Target` marker)
    - Power Wounding ammo (lethal `8` and extra `2d10` on the derived damage roll)

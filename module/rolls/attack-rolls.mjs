@@ -112,7 +112,8 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
       specializationContext,
       messageMode,
       attackMessage,
-      rollData: ctx.rollData
+      rollData: ctx.rollData,
+      specialAmmoUsed: resolvedInput.specialAmmoUsed,
     });
   }
 
@@ -280,7 +281,7 @@ function buildResolvedAttackInput({ input, rollData, attackRangeContext, baneDam
   };
 }
 
-async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, attributeValue, specializationContext = {}, messageMode, attackMessage, rollData = {} }) {
+async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, attributeValue, specializationContext = {}, messageMode, attackMessage, rollData = {}, specialAmmoUsed = 'none' }) {
   const attackerToken = getActorToken(actor);
   const targetToken = getSingleTargetToken({ notify: false });
   if (!attackerToken || !targetToken) return;
@@ -329,10 +330,10 @@ async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, att
       messageMode: messageMode,
       
       d10: 0,
-      total: flatDamage,
+      total: Math.max(0, flatDamage),
       extraDamageDice: 0,
       attributeValue: attributeValue,
-      specialAmmoUsed: String(sourceItem?.system?.specialAmmo ?? 'none'),
+      specialAmmoUsed: specialAmmoUsed === 'cinder' ? 'none' : specialAmmoUsed,
       
       damageBonus: damageBonus,
       lethal: lethal,
@@ -351,7 +352,7 @@ async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, att
       sourceItemUuid: sourceItem?.uuid ?? null,
       sourceMessageId: attackMessage?.id || null,
       
-      clamped: false,
+      clamped: flatDamage < 0,
       rawTotal: flatDamage,
       
       actorModifierTotal: actorModifierTotal,
