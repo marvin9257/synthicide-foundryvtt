@@ -42,7 +42,7 @@ Example turn: check AP/Force Barrier -> select weapon modifications if needed ->
 
 	- **Poison:** Toggles the `poison` status on hit.
 
-	- **Anchor:** Toggles the `restrain` status on hit.
+	- **Anchor:** Toggles the `restrain` status on the primary target, but not spread collateral.
 
 	- **Flash:** Toggles the `blind` status on hit.
 
@@ -62,7 +62,7 @@ The preview does not explicitly settle every interaction below. The system uses 
 2. **Burning:** If the combined hit deals no HP damage, it does not change burning, including burning already active. Otherwise an even initial flame roll leaves the target burning; an odd roll ends burning, including a previous cinder burn. This treats the burn as a single non-stacking status; whether a new odd roll ends an existing burn is a ruling.
 3. **Shocking strikes and lethality:** With shocking-strike automation enabled, the combined damage remaining after the barrier is treated as one hit for shock. Cinder has no lethal rating of its own, but the system uses the weapon's lethal rating for that combined hit, so flame damage can help trigger weapon lethality. This is a table interpretation of how the separate ratings interact. If the barrier absorbs any damage, the attack loses lethality; the system also requires remaining damage to exceed the shock threshold and be at least twice Armor Defense to trigger a shock.
 4. **Later turns:** Ongoing burning bypasses a recovered force barrier. Each turn-start roll applies its damage; an odd roll then ends burning. The bypass is a ruling because the preview does not explicitly describe a recovered barrier interacting with an existing burn.
-5. **Spread:** Cinder effects are not applied to spread collateral targets. The system also excludes the Double Shot bonus from collateral damage when firing any special ammo. This interprets the preview's restriction on special ammo benefiting from Double Shot as applying to collateral too. Some other special-ammo interactions with spread still require manual resolution; see [known limitations](troubleshooting-and-known-limitations.md#rules-update-coverage-gaps-quick-reference).
+5. **Spread:** Cinder and Anchor effects are not applied to spread collateral targets; Cryo's effect does apply. The system also excludes the Double Shot bonus from collateral damage when firing any special ammo. This interprets the preview's restriction on special ammo benefiting from Double Shot as applying to collateral too. Some other special-ammo interactions with spread still require manual resolution; see [known limitations](troubleshooting-and-known-limitations.md#rules-update-coverage-gaps-quick-reference).
 
 ## What You Must Set Manually
 

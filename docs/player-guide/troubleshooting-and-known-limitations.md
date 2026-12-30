@@ -61,7 +61,7 @@ Example: assigning a new bioclass replaces the old one and refreshes associated 
 5. **Force barrier lifecycle**: Barrier damage absorption and turn-start recovery exist, but overload/recharge-time lifecycle tracking must still be tracked manually after collapse.
 6. **Cybernetics package logic**: Bioclass slot display exists, but many package/implant effects still need manual setup or manual adjudication.
 7. **Weapon specialization**: Weapon Proficiency traits now apply implemented numeric specialization bonuses by milestone tier, but they do not automate every specialization text rider.
-8. **Spread and special ammo**: Cinder does not affect spread collateral, but some other ammo status effects may still be applied to collateral automatically even where the preview excludes them; resolve those cases manually. See [Cinder and force barrier rulings](combat-workflow.md#cinder-and-force-barrier-rulings).
+8. **Spread and special ammo**: Cinder and Anchor do not affect spread collateral, while Cryo does. Some other ammo status effects may still be applied to collateral automatically even where the preview excludes them; resolve those cases manually. See [Cinder and force barrier rulings](combat-workflow.md#cinder-and-force-barrier-rulings).
 
 ## Troubleshooting
 

@@ -458,7 +458,7 @@ test('cinder is excluded from spread collateral when resolved ammo differs from 
   }
 });
 
-test('double shot only adds spread damage for standard ammo', async () => {
+test('spread cards apply ammo exceptions and double shot correctly', async () => {
   const originalClamp = Math.clamp;
   Math.clamp = (value, min, max) => Math.min(Math.max(value, min), max);
   try {
@@ -469,11 +469,12 @@ test('double shot only adds spread damage for standard ammo', async () => {
     game.user = { id: 'user', targets: { size: 1, first: () => target } };
     const actor = { name: 'Shooter', uuid: 'Actor.shooter', system: {}, getActiveTokens: () => [shooter] };
 
-    for (const { ammo, declaredAmmo, damage, expectedBonus, expectedRaw, expectedTotal } of [
-      { ammo: 'none', declaredAmmo: 'cinder', damage: -1, expectedBonus: 2, expectedRaw: 3, expectedTotal: 3 },
-      { ammo: 'cinder', declaredAmmo: 'none', damage: -1, expectedBonus: 0, expectedRaw: 1, expectedTotal: 1 },
-      { ammo: 'cryo', declaredAmmo: 'none', damage: -1, expectedBonus: 0, expectedRaw: 1, expectedTotal: 1 },
-      { ammo: 'cinder', declaredAmmo: 'none', damage: -3, expectedBonus: 0, expectedRaw: -1, expectedTotal: 0 },
+    for (const { ammo, declaredAmmo, damage, expectedBonus, expectedRaw, expectedTotal, collateralAmmo } of [
+      { ammo: 'none', declaredAmmo: 'cinder', damage: -1, expectedBonus: 2, expectedRaw: 3, expectedTotal: 3, collateralAmmo: 'none' },
+      { ammo: 'cinder', declaredAmmo: 'none', damage: -1, expectedBonus: 0, expectedRaw: 1, expectedTotal: 1, collateralAmmo: 'none' },
+      { ammo: 'anchor', declaredAmmo: 'none', damage: -1, expectedBonus: 0, expectedRaw: 1, expectedTotal: 1, collateralAmmo: 'none' },
+      { ammo: 'cryo', declaredAmmo: 'none', damage: -1, expectedBonus: 0, expectedRaw: 1, expectedTotal: 1, collateralAmmo: 'cryo' },
+      { ammo: 'cinder', declaredAmmo: 'none', damage: -3, expectedBonus: 0, expectedRaw: -1, expectedTotal: 0, collateralAmmo: 'none' },
     ]) {
       const sourceItem = { name: 'Shotgun', system: { features: ['spread'], bonuses: { damage, doubleShotBonus: 2 }, specialAmmo: declaredAmmo } };
       const ctx = {
@@ -488,6 +489,8 @@ test('double shot only adds spread damage for standard ammo', async () => {
       rolls = [5];
       await executeAttackActionRoll({ ctx });
       const card = messages[1].systemData;
+      assert.equal(messages[0].systemData.specialAmmoUsed, ammo);
+      assert.equal(card.specialAmmoUsed, collateralAmmo, ammo);
       assert.equal(card.doubleShotBonus, expectedBonus, ammo);
       assert.equal(card.damageBonus, damage + expectedBonus, ammo);
       assert.equal(card.rawTotal, expectedRaw, ammo);
@@ -496,6 +499,17 @@ test('double shot only adds spread damage for standard ammo', async () => {
       const damageCard = Object.assign(Object.create(DamageCardSystemData.prototype), card);
       const doubleShotRow = damageCard.metadataRows.find((row) => row.label === 'SYNTHICIDE.Roll.Card.DoubleShotBonus');
       assert.equal(doubleShotRow?.value, expectedBonus ? '+2 DMG' : undefined, ammo);
+
+      if (ammo === 'anchor' || ammo === 'cryo') {
+        const collateralActor = makeActor({ hp: 20 });
+        await collateralActor.damageActor(card.total, { specialAmmoUsed: card.specialAmmoUsed });
+        assert.equal(collateralActor.statuses.has(ammo === 'anchor' ? 'restrain' : 'frozen'), ammo === 'cryo');
+        if (ammo === 'anchor') {
+          const primaryActor = makeActor({ hp: 20 });
+          await primaryActor.damageActor(card.total, { specialAmmoUsed: messages[0].systemData.specialAmmoUsed });
+          assert.ok(primaryActor.statuses.has('restrain'));
+        }
+      }
     }
   } finally {
     if (originalClamp === undefined) delete Math.clamp;

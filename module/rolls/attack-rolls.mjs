@@ -335,7 +335,7 @@ async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, att
       total: Math.max(0, flatDamage),
       extraDamageDice: 0,
       attributeValue: attributeValue,
-      specialAmmoUsed: specialAmmoUsed === 'cinder' ? 'none' : specialAmmoUsed,
+      specialAmmoUsed: ['cinder', 'anchor'].includes(specialAmmoUsed) ? 'none' : specialAmmoUsed,
       
       damageBonus: damageBonus,
       lethal: lethal,
