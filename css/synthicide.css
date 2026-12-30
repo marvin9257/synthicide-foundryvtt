@@ -668,6 +668,11 @@ body.theme-dark .npc-compact .window-content {
         font-size: 0.85em;
         opacity: 0.9;
       }
+
+      & input[type='checkbox'] {
+        justify-self: start;
+        margin: 0;
+      }
     }
   }
 
@@ -695,8 +700,8 @@ body.theme-dark .npc-compact .window-content {
   }
 }
 
-.synthicide-action-roll-form .form-group > label.shield-bonus-label,
-.dialog-form.standard-form .form-group > label.shield-bonus-label {
+.synthicide-action-roll-form .form-group > label.stacked-field-label,
+.dialog-form.standard-form .form-group > label.stacked-field-label {
   align-self: flex-start;
   line-height: 1.2;
   white-space: normal;
@@ -705,7 +710,7 @@ body.theme-dark .npc-compact .window-content {
 }
 
 /* flex-basis only applies where the .form-group ancestor is a flex container (not the grid-based synthicide-action-roll-form) */
-.dialog-form.standard-form .form-group > label.shield-bonus-label {
+.dialog-form.standard-form .form-group > label.stacked-field-label {
   flex: 1;
 }
 

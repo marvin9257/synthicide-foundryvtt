@@ -31,6 +31,10 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
   const targetDefenseContext = getTargetDefense({ notify: false });
   const targetToken = getSingleTargetToken({ notify: false });
 
+  // Melee attackers are engaged, so Defend always counts; otherwise the dialog decides.
+  const defendApplies = targetDefenseContext.isDefending
+    && (sourceItem?.system?.weaponClass === 'melee' || Boolean(ctx.input.defendApplies));
+
   // 3. Assemble inputs safely
   const resolvedInput = buildResolvedAttackInput({
     input: ctx.input,
@@ -59,6 +63,7 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
 
     armor: Number(resolvedInput.armor ?? targetDefenseContext.armor ?? 0),
     shieldBonus: Number(resolvedInput.shieldBonus ?? targetDefenseContext.shieldBonus ?? 0),
+    defendBonus: defendApplies ? SYNTHICIDE.DEFEND_AD_BONUS : 0,
 
     attackBonus: Number(resolvedInput.attackBonus ?? 0),
     damageBonus: Number(resolvedInput.damageBonus ?? 0),
@@ -206,6 +211,7 @@ export function getTargetDefense({ notify = true } = {}) {
     return {
       armor: Number.isFinite(armor) ? armor : defaultValue,
       shieldBonus: Number.isFinite(shieldBonus) ? shieldBonus : 0,
+      isDefending: Boolean(targetActor?.statuses?.has(SYNTHICIDE.STATUS_DEFENDING)),
     };
   }
 
@@ -213,7 +219,7 @@ export function getTargetDefense({ notify = true } = {}) {
     if (game.user.targets?.size > 1) ui.notifications.warn(localize('SYNTHICIDE.Roll.Warnings.TooManyTargets'));
     else ui.notifications.warn(localize('SYNTHICIDE.Roll.Warnings.NoTarget'));
   }
-  return { armor: defaultValue, shieldBonus: 0 };
+  return { armor: defaultValue, shieldBonus: 0, isDefending: false };
 }
 
 function getTokenObject(token) {
@@ -294,9 +300,11 @@ async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, att
   const candidates = getSpreadCollateralTokens(attackerToken, targetToken);
   if (!candidates.length) return;
 
+  // Collateral targets are normally covered by the primary target, so Defend applies to them.
   const hitTokens = candidates.filter((token) => {
     const armor = Number(token.actor?.system?.armorDefense?.value ?? token.actor?.system?.armorDefense ?? 0);
-    return attackTotal >= armor;
+    const defendBonus = token.actor?.statuses?.has(SYNTHICIDE.STATUS_DEFENDING) ? SYNTHICIDE.DEFEND_AD_BONUS : 0;
+    return attackTotal >= armor + defendBonus;
   });
 
   const baseDamageBonus = Number(sourceItem?.system?.bonuses.damage ?? 0) + Number(specializationContext.damageBonus ?? 0);

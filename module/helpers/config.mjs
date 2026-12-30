@@ -589,6 +589,9 @@ SYNTHICIDE.WEAPON_MODIFICATIONS = {
 
 SYNTHICIDE.ARC_BONUS = 2; // Flat bonus applied to attacks with the Arc feature
 
+SYNTHICIDE.DEFEND_AD_BONUS = 1;
+SYNTHICIDE.STATUS_DEFENDING = 'defending';
+
 SYNTHICIDE.WEAPON_AMMO = {
   none: "SYNTHICIDE.Item.Weapon.Ranged.Ammo.None",
   cryo: "SYNTHICIDE.Item.Weapon.Ranged.Ammo.Cryo",

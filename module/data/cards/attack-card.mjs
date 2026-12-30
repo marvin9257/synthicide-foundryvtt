@@ -16,6 +16,7 @@ export class AttackCardSystemData extends CombatCardSystemData {
     schema.attackTotal = new fields.NumberField({...requiredInteger, initial: 0});
     schema.armor = new fields.NumberField({...requiredInteger, initial: 0});
     schema.shieldBonus = new fields.NumberField({...requiredInteger, initial: 0});
+    schema.defendBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.damageBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.baseAttackBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.baseDamageBonus = new fields.NumberField({...requiredInteger, initial: 0});
@@ -56,7 +57,7 @@ export class AttackCardSystemData extends CombatCardSystemData {
     super.prepareDerivedData();
     
     // 1. Calculate effective composite defense thresholds
-    this.effectiveArmor = this.armor + this.shieldBonus;
+    this.effectiveArmor = this.armor + this.shieldBonus + (this.defendBonus ?? 0);
     
     // 2. Evaluate hits using our explicit schema parameter
     this.hit = Number(this.attackTotal ?? 0) >= this.effectiveArmor;
@@ -126,9 +127,19 @@ export class AttackCardSystemData extends CombatCardSystemData {
         label: localize('SYNTHICIDE.Roll.Card.ShieldBonus'), 
         value: this.shieldBonus > 0 ? `+${this.shieldBonus}` : String(this.shieldBonus) 
       });
-      rows.push({ 
-        label: localize('SYNTHICIDE.Roll.Card.EffectiveArmor'), 
-        value: String(this.effectiveArmor) 
+    }
+
+    if (this.defendBonus) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.DefendBonus'),
+        value: `+${this.defendBonus}`,
+      });
+    }
+
+    if (this.shieldBonus !== 0 || this.defendBonus) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.EffectiveArmor'),
+        value: String(this.effectiveArmor),
       });
     }
 

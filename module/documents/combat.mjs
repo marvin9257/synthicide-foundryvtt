@@ -1,3 +1,4 @@
+import SYNTHICIDE from "../helpers/config.mjs";
 import { safeRenderVirtualGrid } from "../canvas/virtual-grid-overlay.mjs";
 import { SynthicideChatMessage } from "./synthicide-chat-message.mjs";
 
@@ -134,6 +135,10 @@ export default class SynthicideCombat extends foundry.documents.Combat {
     if (!actor || actor.statuses?.has('dead')) return;
 
     await this.resetCombatantActionPointsForTurn(combatant);
+
+    if (actor.statuses?.has(SYNTHICIDE.STATUS_DEFENDING)) {
+      await actor.toggleStatusEffect(SYNTHICIDE.STATUS_DEFENDING, { active: false });
+    }
 
     const messageMode = game.settings.get('core', 'messageMode');
     await this._refreshForceBarrierOnStartTurn(actor);

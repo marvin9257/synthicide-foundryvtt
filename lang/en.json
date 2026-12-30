@@ -910,6 +910,8 @@
         "SetupNone": "None",
         "SetupAim": "Aim — double d10 for ATT",
         "SetupCrit": "Crit — double d10 for DMG",
+        "DefendApplies": "Target Defend (+1 AD)",
+        "DefendHint": "Uncheck if the target has no cover and isn't engaged with you. If they moved, they still deny your +2 clear shot bonus.",
         "RangeIncrement": "Range Increment",
         "Distance": "Distance (Zones)",
         "RangeModifier": "Range Modifier",
@@ -967,6 +969,7 @@
         "BaseAttackBonus": "Base ATT Bonus",
         "BaseDamageBonus": "Base DMG Bonus",
         "Setup": "Setup",
+        "DefendBonus": "Defend Bonus",
         "RangeModifier": "Range Modifier",
         "RangeIncrement": "Range Increment",
         "Distance": "Distance (Zones)",
@@ -1083,6 +1086,9 @@
       "Actions": {
         "Attack": "Attack"
       }
+    },
+    "Status": {
+      "Defending": "Defending"
     },
     "Effect": {
       "Source": "Source",

@@ -200,6 +200,12 @@ Hooks.once('init', function () {
   CONFIG.Canvas.rulerClass = SynthicideVirtualRuler;
   CONFIG.Token.rulerClass = SynthicideVirtualTokenRuler;
 
+  CONFIG.statusEffects[SYNTHICIDE.STATUS_DEFENDING] = {
+    id: SYNTHICIDE.STATUS_DEFENDING,
+    name: 'SYNTHICIDE.Status.Defending',
+    img: 'icons/svg/shield.svg',
+  };
+
   // Register extened ActiveEffects and custom config sheet
   CONFIG.ActiveEffect.documentClass = SynthicideActiveEffect;
   foundry.applications.apps.DocumentSheetConfig.registerSheet(CONFIG.ActiveEffect.documentClass, 'synthicide', SynthicideActiveEffectConfig, { makeDefault: true });

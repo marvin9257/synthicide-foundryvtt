@@ -54,6 +54,30 @@ Example turn: check AP/Force Barrier -> select weapon modifications if needed ->
 
 Example: if Force Barrier has a positive current value and recovery rate, it can recover at turn start.
 
+## Defend
+
+To defend, spend 1 AP and turn on the **Defending** status from your token's HUD. The system gives +1 Armor Defense (AD) against attacks aimed at you, and clears the status when your next combat turn starts.
+
+### Automatic
+
+1. Melee attacks always include the +1.
+2. Ranged attacks show a checked box in the attack dialog. Leave it checked if you have cover or are engaged with the attacker. Uncheck it if neither applies.
+3. The attack card shows the Defend Bonus and Effective Armor, and uses them to decide Hit or Miss.
+4. Spread collateral targets that are Defending always get the +1, because they are normally covered by the primary target.
+
+You must target exactly one token before opening the attack dialog.
+
+### Manual
+
+1. **Cost and limit:** Spend the 1 AP yourself. Defending once per turn is not enforced.
+2. **Moved without cover:** If you moved this turn and have no cover, the ranged attacker unchecks the box and also gets no +2 clear shot bonus. The clear shot bonus is never added automatically; when it applies, enter it as a misc modifier.
+3. **Spread and blasts:** If a collateral target has no cover and is not engaged with the attacker, and the attack total exactly equals their normal AD, the system shows no damage card; apply the collateral damage yourself. Demolition blasts ignore Defend: if an attack total exactly equals the defender's normal AD and Defend applies, treat it as a miss.
+4. **Damage resolution:** Apply Damage ignores the +1 when checking shock threshold, lethal rating, and the force barrier rule of twice AD. The GM should adjust borderline results.
+5. **Combat ends or is not running:** Turn off the status yourself.
+6. **Traits and shields:** Apply AP discounts (Cover Hugging, Shield Mastery) yourself. Add the extra AD from greater Hustle to the target AD in the attack dialog. Resolve the ballistic shield's cover for an ally at the table.
+
+The preview does not say how long Defend lasts. Ending it at the start of your next turn is the system's interpretation.
+
 ## Cinder and Force Barrier Rulings
 
 The preview does not explicitly settle every interaction below. The system uses these interpretations; a GM may need to adjust HP, barrier HP, or statuses manually if the table rules differently.

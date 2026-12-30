@@ -62,6 +62,7 @@ Example: assigning a new bioclass replaces the old one and refreshes associated 
 6. **Cybernetics package logic**: Bioclass slot display exists, but many package/implant effects still need manual setup or manual adjudication.
 7. **Weapon specialization**: Weapon Proficiency traits now apply implemented numeric specialization bonuses by milestone tier, but they do not automate every specialization text rider.
 8. **Spread and special ammo**: Cinder and Anchor do not affect spread collateral, while Cryo does. Some other ammo status effects may still be applied to collateral automatically even where the preview excludes them; resolve those cases manually. See [Cinder and force barrier rulings](combat-workflow.md#cinder-and-force-barrier-rulings).
+9. **Defend**: The +1 AD affects Hit or Miss on the main attack and spread collateral. AP cost, clear shot, blasts, and damage resolution are manual. See [Defend](combat-workflow.md#defend).
 
 ## Troubleshooting
 

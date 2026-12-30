@@ -3,7 +3,7 @@ import { beforeEach, test } from 'node:test';
 
 globalThis.foundry = {
   documents: { Actor: class {}, Combat: class {} },
-  abstract: { TypeDataModel: class {} },
+  abstract: { TypeDataModel: class { prepareDerivedData() {} } },
   applications: { sidebar: { tabs: { ChatLog: class {} }, apps: { ChatPopout: class {} } } },
   canvas: {
     placeables: { Region: class {} },
@@ -495,6 +495,47 @@ test('combined shock can trigger weapon lethality without a barrier', async () =
   assert.equal(rollMessages.length, 1);
 });
 
+test('defend adds AD to melee attacks and to ranged attacks only when selected', async () => {
+  const statuses = new Set([SYNTHICIDE.STATUS_DEFENDING]);
+  const target = { actor: { statuses, system: { armorDefense: { value: 8 } }, itemTypes: {} } };
+  game.user = { id: 'user', targets: { size: 1, first: () => target } };
+  const originalGet = game.settings.get;
+  game.settings.get = () => 5;
+  globalThis.canvas = { tokens: { controlled: [] } };
+  const attack = (weaponClass, defendApplies) => executeAttackActionRoll({
+    ctx: {
+      actor: { name: 'Attacker', uuid: 'Actor.attacker', system: {} },
+      sourceItem: { name: 'Weapon', system: { weaponClass, bonuses: {} } },
+      input: { messageMode: 'public', defendApplies },
+      rollData: {},
+      attackRangeContext: { isImpossible: false },
+      getAmmoInfo: () => ({ specialAmmoUsed: 'none' }),
+    },
+  });
+
+  try {
+    rolls = [5, 5, 5];
+    await attack('melee', false);
+    await attack('ranged', true);
+    await attack('ranged', false);
+    assert.deepEqual(messages.slice(-3).map((message) => message.systemData.defendBonus), [1, 1, 0]);
+
+    // An attack total equal to the target's AD hits, but misses once Defend adds to it.
+    const hits = [0, 1].map((defendBonus) => {
+      const card = Object.assign(Object.create(AttackCardSystemData.prototype), {
+        attackTotal: 8, armor: 8, shieldBonus: 0, defendBonus,
+      });
+      card.prepareDerivedData();
+      return card.hit;
+    });
+    assert.deepEqual(hits, [true, false]);
+  } finally {
+    game.settings.get = originalGet;
+    delete globalThis.canvas;
+    delete game.user;
+  }
+});
+
 test('turn-start burning bypasses a recovered barrier and ends on an odd roll', async () => {
   const actor = makeActor({ hp: 30, barrier: 5 });
   actor.system.armorValues.forceBarrier.max = 10;
@@ -603,6 +644,39 @@ test('spread cards apply ammo exceptions and double shot correctly', async () =>
         }
       }
     }
+  } finally {
+    if (originalClamp === undefined) delete Math.clamp;
+    else Math.clamp = originalClamp;
+    delete globalThis.canvas;
+    delete game.user;
+  }
+});
+
+test('defend adds AD to spread collateral targets', async () => {
+  const originalClamp = Math.clamp;
+  Math.clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+  try {
+    const target = { center: { x: 150, y: 50 }, actor: { system: { armorDefense: { value: 1 } }, itemTypes: {} } };
+    const [open, defending] = [[], ['defending']].map((statuses) => ({
+      bounds: { lineSegmentIntersects: () => true },
+      actor: { system: { armorDefense: { value: 5 } }, itemTypes: {}, statuses: new Set(statuses) },
+    }));
+    const shooter = { center: { x: 50, y: 50 } };
+    globalThis.canvas = { grid: { size: 100 }, tokens: { placeables: [shooter, target, open, defending] } };
+    game.user = { id: 'user', targets: { size: 1, first: () => target } };
+    const ctx = {
+      actor: { name: 'Shooter', uuid: 'Actor.shooter', system: {}, getActiveTokens: () => [shooter] },
+      sourceItem: { name: 'Shotgun', system: { features: ['spread'], bonuses: { damage: 0 } } },
+      input: { messageMode: 'public' },
+      rollData: { attribute: 0, attackBonus: 0, damageBonus: 0, modifiers: 0 },
+      attributeKey: 'combat',
+      getAmmoInfo: () => ({ specialAmmoUsed: 'none' }),
+    };
+    messages = [];
+    rolls = [5];
+    await executeAttackActionRoll({ ctx });
+    assert.equal(messages[0].systemData.attackTotal, 5);
+    assert.equal(messages.length, 2);
   } finally {
     if (originalClamp === undefined) delete Math.clamp;
     else Math.clamp = originalClamp;
