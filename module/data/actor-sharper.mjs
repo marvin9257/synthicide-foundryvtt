@@ -37,7 +37,7 @@ export default class SynthicideSharperData extends SynthicideActorBaseData {
       }, {})
     );
 
-    schema.cynicism = new fields.NumberField({ ...requiredInteger, initial: 0, min: 0, max: 10 });
+    schema.cynicism = new fields.NumberField({ ...requiredInteger, initial: 0, min: 0, max: 11 });
     schema.resolve = new fields.NumberField({ ...requiredInteger, initial: 2, min: 0, max: 5 });
 
     schema.motivation = new fields.StringField({ 
