@@ -25,7 +25,7 @@ Run a full attack flow from weapon click to damage follow-up.
 10. Apply any remaining table-required effects (including effects from modifications or special ammo that are not automated).
 
 Example dialog values: target Armor Defense (AD) 12, ATT +2, DMG +3, range modifier -1, shield bonus +1.
-Example: a weapon with Spread can generate collateral cards; Double Shot can increase the damage shown on those collateral cards.
+Example: a weapon with Spread can generate collateral cards; Double Shot can increase the damage shown on those collateral cards when using standard ammo.
 
 ## What Happens Automatically
 

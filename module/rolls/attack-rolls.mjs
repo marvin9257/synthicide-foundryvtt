@@ -295,7 +295,9 @@ async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, att
   });
 
   const baseDamageBonus = Number(sourceItem?.system?.bonuses.damage ?? 0) + Number(specializationContext.damageBonus ?? 0);
-  const doubleShotBonus = Number(sourceItem?.system?.bonuses.doubleShotBonus ?? 0);
+  const doubleShotBonus = specialAmmoUsed === 'none'
+    ? Number(sourceItem?.system?.bonuses.doubleShotBonus ?? 0)
+    : 0;
   const lethal = Number(sourceItem?.system?.bonuses.lethal ?? 0);
 
   if (!hitTokens.length) {

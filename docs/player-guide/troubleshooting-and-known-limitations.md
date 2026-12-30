@@ -52,7 +52,7 @@ Example: assigning a new bioclass replaces the old one and refreshes associated 
    - Bane Tune (+3 damage vs qualifying target type)
    - Arc feature (attack bonus vs synthetics/targets with implants)
    - Spread feature (collateral cards)
-   - Double Shot (+2 damage bonus on spread collateral cards)
+   - Double Shot (+2 damage bonus on spread collateral cards with standard ammo)
    - Slug Shot (damage calculation)
    All other modifications are tracking fields and require manual implementation of their effects.
 2. **Special ammo**: Ammo selection is partially automated. The system currently handles several direct effects and status markers, but broader RAW behavior for ammo still requires manual table resolution.

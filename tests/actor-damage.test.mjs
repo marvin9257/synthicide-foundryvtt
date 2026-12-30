@@ -57,6 +57,7 @@ globalThis.Roll = class {
 
 const { SynthicideActor } = await import('../module/documents/actor.mjs');
 const { SynthicideChatMessage } = await import('../module/documents/synthicide-chat-message.mjs');
+const { DamageCardSystemData } = await import('../module/data/cards/damage-card.mjs');
 const { ShockCardSystemData } = await import('../module/data/cards/shock-card.mjs');
 const { default: SynthicideCombat } = await import('../module/documents/combat.mjs');
 const { registerSynthicideChatContextHook } = await import('../module/documents/chatlog.mjs');
@@ -423,7 +424,7 @@ test('turn-start burning bypasses a recovered barrier and ends on an odd roll', 
   assert.equal(actor.statuses.has('burning'), false);
 });
 
-test('cinder is excluded from spread collateral even when selected in the dialog', async () => {
+test('cinder is excluded from spread collateral when resolved ammo differs from the weapon', async () => {
   const originalClamp = Math.clamp;
   Math.clamp = (value, min, max) => Math.min(Math.max(value, min), max);
   try {
@@ -449,6 +450,53 @@ test('cinder is excluded from spread collateral even when selected in the dialog
     assert.equal(messages[1].systemData.total, 0);
     assert.equal(messages[1].systemData.rawTotal, -4);
     assert.equal(messages[1].systemData.clamped, true);
+  } finally {
+    if (originalClamp === undefined) delete Math.clamp;
+    else Math.clamp = originalClamp;
+    delete globalThis.canvas;
+    delete game.user;
+  }
+});
+
+test('double shot only adds spread damage for standard ammo', async () => {
+  const originalClamp = Math.clamp;
+  Math.clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+  try {
+    const target = { center: { x: 150, y: 50 }, actor: { system: { armorDefense: { value: 1 } }, itemTypes: {} } };
+    const collateral = { name: 'Collateral', bounds: { lineSegmentIntersects: () => true }, actor: { system: { armorDefense: { value: 1 } }, itemTypes: {} } };
+    const shooter = { center: { x: 50, y: 50 } };
+    globalThis.canvas = { grid: { size: 100 }, tokens: { placeables: [shooter, target, collateral] } };
+    game.user = { id: 'user', targets: { size: 1, first: () => target } };
+    const actor = { name: 'Shooter', uuid: 'Actor.shooter', system: {}, getActiveTokens: () => [shooter] };
+
+    for (const { ammo, declaredAmmo, damage, expectedBonus, expectedRaw, expectedTotal } of [
+      { ammo: 'none', declaredAmmo: 'cinder', damage: -1, expectedBonus: 2, expectedRaw: 3, expectedTotal: 3 },
+      { ammo: 'cinder', declaredAmmo: 'none', damage: -1, expectedBonus: 0, expectedRaw: 1, expectedTotal: 1 },
+      { ammo: 'cryo', declaredAmmo: 'none', damage: -1, expectedBonus: 0, expectedRaw: 1, expectedTotal: 1 },
+      { ammo: 'cinder', declaredAmmo: 'none', damage: -3, expectedBonus: 0, expectedRaw: -1, expectedTotal: 0 },
+    ]) {
+      const sourceItem = { name: 'Shotgun', system: { features: ['spread'], bonuses: { damage, doubleShotBonus: 2 }, specialAmmo: declaredAmmo } };
+      const ctx = {
+        actor,
+        sourceItem,
+        input: { messageMode: 'public' },
+        rollData: { attribute: 2, attackBonus: 0, damageBonus: damage, modifiers: 0 },
+        attributeKey: 'combat',
+        getAmmoInfo: () => ({ specialAmmoUsed: ammo }),
+      };
+      messages = [];
+      rolls = [5];
+      await executeAttackActionRoll({ ctx });
+      const card = messages[1].systemData;
+      assert.equal(card.doubleShotBonus, expectedBonus, ammo);
+      assert.equal(card.damageBonus, damage + expectedBonus, ammo);
+      assert.equal(card.rawTotal, expectedRaw, ammo);
+      assert.equal(card.total, expectedTotal, ammo);
+      assert.equal(card.clamped, expectedRaw < 0, ammo);
+      const damageCard = Object.assign(Object.create(DamageCardSystemData.prototype), card);
+      const doubleShotRow = damageCard.metadataRows.find((row) => row.label === 'SYNTHICIDE.Roll.Card.DoubleShotBonus');
+      assert.equal(doubleShotRow?.value, expectedBonus ? '+2 DMG' : undefined, ammo);
+    }
   } finally {
     if (originalClamp === undefined) delete Math.clamp;
     else Math.clamp = originalClamp;

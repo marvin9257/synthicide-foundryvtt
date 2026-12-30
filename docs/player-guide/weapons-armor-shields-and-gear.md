@@ -82,7 +82,7 @@ Modifications change how a weapon behaves in combat. Some have automatic mechani
 3. **Enhanced Alloy**: Adds +1 bonus to attack rolls.
 4. **Bane Tune (Organics/Synthetics)**: Adds +3 damage against qualifying targets.
 5. **Arc** (Ranged/Melee): Adds +2 attack bonus when attacking synthetic targets or targets with implants.
-6. **Double Shot** (Ranged): Adds its configured damage bonus to spread collateral damage cards when those cards are generated.
+6. **Double Shot** (Ranged): Adds its configured damage bonus to spread collateral damage cards when using standard ammo, but not special ammo. See [spread rulings](combat-workflow.md#cinder-and-force-barrier-rulings).
 7. **Slug Shot** (Ranged): Affects damage calculation with modified projectile mechanics.
 
 ### Modifications Without Automatic Mechanics

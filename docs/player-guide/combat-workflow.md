@@ -28,7 +28,7 @@ Example turn: check AP/Force Barrier -> select weapon modifications if needed ->
 2. At turn start, Force Barrier recovery is applied when the actor has valid recovery values (example: no recovery is applied if current Force Barrier is 0 and recovery is 0).
 3. Roll cards capture detailed combat results in chat.
 
-4. Special ammo is applied automatically when a weapon's `specialAmmo` is set (or when you override it in the attack dialog). Implemented ammo behaviors include:
+4. Special ammo is applied automatically when a weapon's `specialAmmo` is set. Implemented ammo behaviors include:
 
 	- **Cryo:** On a successful hit the system toggles the `frozen` status on the target. `frozen` is cleared automatically at the end of the target's turn.
 
@@ -48,7 +48,7 @@ Example turn: check AP/Force Barrier -> select weapon modifications if needed ->
 
 	- **None / unimplemented:** Some ammo keys present in the UI (for example `knockBack` and `bouncing`) are exposed in the weapon ammo choices but do not have automated on-hit behaviors implemented; those effects remain manual and should be resolved by the GM or players.
 
-	These effects are applied by the attack/damage flows (attack adjustments, extra damage dice, lethal overrides, and on-hit status toggles/immediate damage). You only need to set the ammo on the weapon or select it in the roll dialog — the system handles the rolls and status applications for you.
+	These effects are applied by the attack/damage flows (attack adjustments, extra damage dice, lethal overrides, and on-hit status toggles/immediate damage). Select the ammo on the weapon item; the attack dialog does not provide an ammo override. Some interactions require manual resolution; see [known limitations](troubleshooting-and-known-limitations.md#rules-update-coverage-gaps-quick-reference).
 
 	Implementation reference: [module/rolls/ammo-effects.mjs](module/rolls/ammo-effects.mjs#L1-L120) and related application logic in [module/documents/actor.mjs](module/documents/actor.mjs#L1-L320) and [module/rolls/roll-context.mjs](module/rolls/roll-context.mjs#L1-L360).
 
@@ -62,7 +62,7 @@ The preview does not explicitly settle every interaction below. The system uses 
 2. **Burning:** If the combined hit deals no HP damage, it does not change burning, including burning already active. Otherwise an even initial flame roll leaves the target burning; an odd roll ends burning, including a previous cinder burn. This treats the burn as a single non-stacking status; whether a new odd roll ends an existing burn is a ruling.
 3. **Shocking strikes and lethality:** With shocking-strike automation enabled, the combined damage remaining after the barrier is treated as one hit for shock. Cinder has no lethal rating of its own, but the system uses the weapon's lethal rating for that combined hit, so flame damage can help trigger weapon lethality. This is a table interpretation of how the separate ratings interact. If the barrier absorbs any damage, the attack loses lethality; the system also requires remaining damage to exceed the shock threshold and be at least twice Armor Defense to trigger a shock.
 4. **Later turns:** Ongoing burning bypasses a recovered force barrier. Each turn-start roll applies its damage; an odd roll then ends burning. The bypass is a ruling because the preview does not explicitly describe a recovered barrier interacting with an existing burn.
-5. **Spread:** Cinder effects are not applied to spread collateral targets. Collateral cards use the ammo selected for the attack, including a dialog override.
+5. **Spread:** Cinder effects are not applied to spread collateral targets. The system also excludes the Double Shot bonus from collateral damage when firing any special ammo. This interprets the preview's restriction on special ammo benefiting from Double Shot as applying to collateral too. Some other special-ammo interactions with spread still require manual resolution; see [known limitations](troubleshooting-and-known-limitations.md#rules-update-coverage-gaps-quick-reference).
 
 ## What You Must Set Manually
 
