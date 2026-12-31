@@ -2792,6 +2792,36 @@ body:is(.synthicide-style-bold, .synthicide-style-cyberpunk) .synthicide-action-
   line-height: 1.1;
 }
 
+body:is(.synthicide-style-bold, .synthicide-style-cyberpunk) .synthicide-roll-dialog .dialog-content fieldset {
+  border: 1px solid color-mix(in srgb, var(--rb-accent) 60%, var(--rb-strong));
+  border-radius: 2px;
+}
+
+body:is(.synthicide-style-bold, .synthicide-style-cyberpunk) .synthicide-roll-dialog .dialog-content fieldset > legend {
+  padding: 4px 10px;
+  border-left: 5px solid var(--rb-accent);
+  background: var(--rb-strong);
+  color: var(--rb-on-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+
+body.synthicide-style-bold .synthicide-roll-dialog .dialog-content fieldset > legend {
+  font-size: 0.9rem;
+}
+
+body:is(.synthicide-style-bold, .synthicide-style-cyberpunk) .synthicide-roll-dialog .form-footer button {
+  border-color: var(--rb-accent);
+}
+
+body.synthicide-style-cyberpunk .synthicide-roll-dialog .dialog-content fieldset > legend,
+body.synthicide-style-cyberpunk .synthicide-roll-dialog .form-footer button {
+  font-family: var(--cp-display-font, "Orbitron", sans-serif);
+}
+
 .synthicide-window-icon {
   display: inline-flex;
   align-items: center;

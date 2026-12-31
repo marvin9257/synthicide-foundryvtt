@@ -14,6 +14,7 @@ export async function renderActionRollDialog({ title, defaults }) {
 
   try {
     return await foundry.applications.api.DialogV2.prompt({
+      classes: ['synthicide-roll-dialog'],
       window: { title, icon: '' },
       content,
       ok: {
