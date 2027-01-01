@@ -30,6 +30,7 @@ import {itemPilesIntegration} from './hooks/itemPilesIntegration.js'
 import SynthicideCombatant from './documents/combatant.mjs';
 import { executeAttackActionRoll } from './rolls/attack-rolls.mjs';
 import { getControlledActor } from './helpers/get-controlled-actor.mjs';
+import { refreshStatusFilters, registerStatusFilterHooks } from './hooks/status-filter.mjs';
 
 const collections = foundry.documents.collections;
 
@@ -139,6 +140,7 @@ Hooks.once('init', function () {
   // Register application/document hooks
   registerSynthicideChatContextHook();
   registerCombatTrackerApHooks();
+  registerStatusFilterHooks();
   itemPilesIntegration();
 
   // Register sheet application classes
@@ -429,6 +431,16 @@ function registerSettings() {
     config: true,
     type: Boolean,
     default: true,
+  });
+
+  game.settings.register('synthicide', SYNTHICIDE.SYNTHICIDE_STATUSES_ONLY_KEY, {
+    name: 'SYNTHICIDE.Settings.SynthicideStatusesOnly.Name',
+    hint: 'SYNTHICIDE.Settings.SynthicideStatusesOnly.Hint',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: refreshStatusFilters,
   });
 
   // Virtual Grid Movement Display Setting

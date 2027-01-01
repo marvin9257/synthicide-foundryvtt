@@ -17,6 +17,10 @@
   font-style: normal;
 }
 
+.synthicide-status-filtered {
+  display: none !important;
+}
+
 /* Root theme variables */
 :root {
   --synthicide-border-groove: #bdbdbd;

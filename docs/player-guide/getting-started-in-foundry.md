@@ -22,6 +22,7 @@ These settings affect the whole world and are usually configured by the GM.
 2. **Use Shocking Strike Rules**: Enables automation for high single-hit damage that can trigger shocking strike handling and the related Toughness save flow.
 3. **Use Virtual Grids (Zones)**: Enables the 3x3 zone overlay during active combat. Turn this on if your table wants zone-based movement and range measurement.
 4. **Demolition Auto-Scatter**: Controls whether failed demolition throws automatically scatter to a random corner of the target zone.
+5. **Show Only Synthicide Statuses**: Limits the token HUD and Active Effect status choices for everyone to statuses used by Synthicide. Turn it off to show all available statuses again. Changes take effect without reloading and do not remove existing effects.
 
 ### Every user: personal settings
 
