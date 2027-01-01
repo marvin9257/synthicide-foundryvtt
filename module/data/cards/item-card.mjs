@@ -38,7 +38,7 @@ export class ItemCardSystemData extends BaseCardSystemData {
 
   get equation() {
     if (this.isDescriptionOnly) return '';
-    return String(this.parent?.roll?.result || this.parent?.roll?.formula || '');
+    return String(this.parent?.rolls?.[0]?.result || this.parent?.rolls?.[0]?.formula || '');
   }
 
   get equationTerms() {

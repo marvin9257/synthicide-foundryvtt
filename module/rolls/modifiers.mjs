@@ -1,3 +1,4 @@
+import SYNTHICIDE from '../helpers/config.mjs';
 import { normalizeAttributeKey } from './roll-utils.mjs';
 
 /*
@@ -14,6 +15,7 @@ import { normalizeAttributeKey } from './roll-utils.mjs';
 export const ATTRIBUTE_COMBAT = 'combat';
 export const FORMULA_CHALLENGE = '1d10 + @attribute + @misc + @modifiers';
 export const FORMULA_ATTACK = '1d10 + @attribute + @misc + @attackBonus + @modifiers';
+export const FORMULA_ATTACK_AIM = '1d10 * 2 + @attribute + @misc + @attackBonus + @modifiers';
 
 export function parseNumeric(value, fallback = 0) {
   const parsed = Number(value);
@@ -35,8 +37,11 @@ export function getActorRollModifiers(actor) {
  * Compute persistent + situational roll modifiers for an actor.
  * @internal Use `RollContext` for full roll computation where possible.
  */
-export function computeRollModifiers(actor, situational = []) {
+export function computeRollModifiers(actor, situational = [], { includeOverwhelmed = true } = {}) {
   const persistent = getActorRollModifiers(actor);
+  if (includeOverwhelmed && actor?.statuses?.has(SYNTHICIDE.OVERWHELMED.STATUS)) {
+    persistent.push({ key: SYNTHICIDE.OVERWHELMED.STATUS, value: SYNTHICIDE.OVERWHELMED.ROLL_PENALTY });
+  }
   let situationalList = [];
   if (Array.isArray(situational)) {
     situationalList = situational.map((s) => ({ key: s.key, value: parseNumeric(s.value, 0) }));
@@ -47,6 +52,10 @@ export function computeRollModifiers(actor, situational = []) {
   const raw = [...persistent, ...situationalList];
   const total = raw.reduce((sum, m) => sum + parseNumeric(m.value, 0), 0);
   return { modifiers: raw, total };
+}
+
+export function getOverwhelmedTargetBonus(actor) {
+  return actor?.statuses?.has(SYNTHICIDE.OVERWHELMED.STATUS) ? SYNTHICIDE.OVERWHELMED.TARGET_BONUS : 0;
 }
 
 /**

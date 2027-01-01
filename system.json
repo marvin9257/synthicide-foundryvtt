@@ -123,7 +123,7 @@
   "version": "1.4.1",
   "compatibility": {
     "minimum": "14",
-    "verified": "14.369"
+    "verified": "14.371"
   },
   "esmodules": [
     "module/synthicide.mjs"

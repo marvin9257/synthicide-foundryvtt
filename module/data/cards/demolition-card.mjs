@@ -1,5 +1,6 @@
 // module/data/cards/demolition-card.mjs
-import { buildEquationTerms, localize, getDifficultyLabel, getAttributeLabel } from "../../rolls/roll-utils.mjs";
+import SYNTHICIDE from "../../helpers/config.mjs";
+import { buildEquationTerms, formatSignedNumber, localize, getDifficultyLabel, getAttributeLabel } from "../../rolls/roll-utils.mjs";
 import { CombatCardSystemData } from "./combat-card.mjs";
 import { buildWeaponSpecializationMetadataRows } from "../../rolls/weapon-proficiency-rules.mjs";
 
@@ -20,6 +21,7 @@ export class DemolitionCardSystemData extends CombatCardSystemData {
     schema.damageBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.baseDamageBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.actorModifierTotal = new fields.NumberField({...requiredInteger, initial: 0});
+    schema.modifierDetails = new fields.ArrayField(new fields.ObjectField(), { required: false, initial: [] });
     
     // Spatial & Blast Configurations
     schema.blastDiameter = new fields.NumberField({...requiredInteger, initial: 0});
@@ -84,7 +86,7 @@ export class DemolitionCardSystemData extends CombatCardSystemData {
   }
 
   get equation() {
-    return String(this.parent?.roll?.result || this.parent?.roll?.formula || '');
+    return String(this.parent?.rolls?.[0]?.result || this.parent?.rolls?.[0]?.formula || '');
   }
 
   get equationTerms() {
@@ -127,6 +129,10 @@ export class DemolitionCardSystemData extends CombatCardSystemData {
     ];
 
     const performanceMargin = this.total - this.difficulty;
+    const overwhelmed = this.modifierDetails?.find((modifier) => modifier.key === SYNTHICIDE.OVERWHELMED.STATUS);
+    if (overwhelmed) {
+      rows.push({ label: localize('SYNTHICIDE.Status.Overwhelmed'), value: formatSignedNumber(overwhelmed.value) });
+    }
     rows.push({ 
       label: localize('SYNTHICIDE.Roll.Card.Effect'), 
       value: performanceMargin > 0 ? `+${performanceMargin}` : String(performanceMargin) 

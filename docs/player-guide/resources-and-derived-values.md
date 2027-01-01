@@ -27,6 +27,7 @@ The system calculates these from your attributes and equipment:
 1. Derived stats recalculate when you change attributes or equipped items.
 2. Force Barrier recovery is applied at turn start (when recovery rate is valid).
 3. Resource bars update from current values.
+4. Automatic shocking-strike checks include the affected actor's existing roll modifiers, such as the starvation penalty. The shock card shows their total and breakdown.
 
 ## What You Must Set Manually
 
@@ -40,6 +41,7 @@ The system calculates these from your attributes and equipment:
 2. Sheet doesn't enforce every progression rule your table uses.
 3. Situational adjustments (cover, penalties) must be player/GM decision.
 4. Shocking-strike automation is controlled by the world setting **Use Shocking Strike Rules**; if that setting is disabled, the shock/toughness check flow will not run automatically.
+5. Situational effects not already represented in an actor's roll modifiers are not automatically included in shocking-strike checks.
 
 ## Troubleshooting
 

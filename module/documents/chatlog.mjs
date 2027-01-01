@@ -105,7 +105,10 @@ function applyChatCardDamage(li, multiplier) {
   }
   const rollData = message.getCardPayload?.();
   const baseDamage = (rollData && typeof rollData.total === 'number') ? rollData.total : message.getFirstRollTotal?.();
-  if (baseDamage > 0) {
+  const appliedDamage = multiplier > 0 && rollData?.subtype === 'damage' && baseDamage < 0 ? 0 : baseDamage;
+  const zeroCinderDamage = appliedDamage === 0 && multiplier > 0
+    && rollData?.subtype === 'damage' && rollData.specialAmmoUsed === 'cinder';
+  if (appliedDamage > 0 || zeroCinderDamage) {
     if (!canvas?.tokens?.controlled?.length) {
       ui.notifications.warn("SYNTHICIDE.Roll.Warnings.NoDamageToApply", {localize: true});
       return;
@@ -113,7 +116,7 @@ function applyChatCardDamage(li, multiplier) {
     return Promise.all(canvas.tokens.controlled.map(t => {
       const targetActor = t.actor;
       if (["sharper", "npc", "vehicle"].includes(targetActor.type)) {
-        const damage = Math.floor(baseDamage * multiplier);
+        const damage = Math.floor(appliedDamage * multiplier);
         if (multiplier > 0) {
           const messageMode = rollData.messageMode ?? undefined;
           const whisper = message.getWhisper?.();

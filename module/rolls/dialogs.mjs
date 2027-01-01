@@ -14,6 +14,7 @@ export async function renderActionRollDialog({ title, defaults }) {
 
   try {
     return await foundry.applications.api.DialogV2.prompt({
+      classes: ['synthicide-roll-dialog'],
       window: { title, icon: '' },
       content,
       ok: {
@@ -57,6 +58,8 @@ export function buildDialogDefaults({ actor, subtype, attributeKey, sourceItem, 
     damageBonus: attackDefaults.damageBonus,
     slugShotModeAvailable: attackDefaults.slugShotModeAvailable,
     slugShotActive: false,
+    setupMode: SYNTHICIDE.SETUP_MODES.NONE,
+    showDefendToggle: Boolean(targetDefense.isDefending) && !isMeleeAttack,
     rangeModifier: attackDefaults.rangeModifier,
     rangeIsImpossible: Boolean(attackDefaults.rangeIsImpossible),
     shieldBonus: isMeleeAttack ? targetDefense.shieldBonus : 0,
@@ -126,6 +129,11 @@ function buildDialogContext(defaults) {
     defaultDamageBonus: defaults.damageBonus ?? 0,
     showSlugShotToggle: Boolean(defaults.slugShotModeAvailable),
     defaultSlugShotActive: Boolean(defaults.slugShotActive),
+    defaultSetupMode: [SYNTHICIDE.SETUP_MODES.AIM, SYNTHICIDE.SETUP_MODES.CRIT].includes(defaults.setupMode)
+      ? defaults.setupMode
+      : SYNTHICIDE.SETUP_MODES.NONE,
+    setupOptions: SYNTHICIDE.SETUP_MODE_OPTIONS,
+    showDefendToggle: Boolean(defaults.showDefendToggle),
     defaultRangeModifier: defaults.rangeModifier ?? 0,
     defaultRangeIsImpossible: Boolean(defaults.rangeIsImpossible),
     defaultShieldBonus: defaults.shieldBonus ?? 0,
@@ -170,6 +178,10 @@ export function extractDialogData(formElement) {
     attackBonus: parseNumeric(formData.get('attackBonus'), 0),
     damageBonus: parseNumeric(formData.get('damageBonus'), 0),
     slugShotActive: formData.get('slugShotActive') === 'on',
+    defendApplies: formData.get('defendApplies') === 'on',
+    setupMode: [SYNTHICIDE.SETUP_MODES.AIM, SYNTHICIDE.SETUP_MODES.CRIT].includes(String(formData.get('setupMode') ?? SYNTHICIDE.SETUP_MODES.NONE))
+      ? String(formData.get('setupMode'))
+      : SYNTHICIDE.SETUP_MODES.NONE,
     rangeModifier: parseNumeric(formData.get('rangeModifier'), 0),
     shieldBonus: parseNumeric(formData.get('shieldBonus'), 0),
   };

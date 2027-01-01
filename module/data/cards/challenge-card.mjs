@@ -1,5 +1,5 @@
 import { BaseCardSystemData } from "./base-card.mjs";
-import { getChallengeOutcomeClass, getDegreeLabel, getDifficultyLabel } from "../../rolls/roll-utils.mjs";
+import { formatRollModifiers, getChallengeOutcomeClass, getDegreeLabel, getDifficultyLabel } from "../../rolls/roll-utils.mjs";
 
 const fields = foundry.data.fields;
 const requiredInteger = { required: true, nullable: false, integer: true };
@@ -22,6 +22,7 @@ export class ChallengeCardSystemData extends BaseCardSystemData {
     // UI presentation storage variables
     schema.misc = new fields.NumberField({ required: false, integer: true, initial: 0 });
     schema.modifiers = new fields.NumberField({ required: false, integer: true, initial: 0 });
+    schema.modifierDetails = new fields.ArrayField(new fields.ObjectField(), { required: false, initial: [] });
     schema.attributeValue = new fields.NumberField({ required: false, integer: true, initial: 0 });
     schema.flavorOverride = new fields.StringField({ required: false, nullable: true, initial: null });
     return schema;
@@ -91,11 +92,14 @@ export class ChallengeCardSystemData extends BaseCardSystemData {
   }
 
   get metadataRows() {
-    if (this.isDriverVelocity) return []; // Driver velocity clears out the extra difficulty rows
-    return [
+    const rows = this.isDriverVelocity ? [] : [
       { label: game.i18n.localize("SYNTHICIDE.Roll.Card.Difficulty"), value: this.difficulty },
       { label: game.i18n.localize("SYNTHICIDE.Roll.Card.Effect"), value: this.effectText }
     ];
+    for (const modifier of formatRollModifiers(this.modifierDetails)) {
+      rows.push({ label: modifier.label, value: modifier.valueDisplay });
+    }
+    return rows;
   }
 
   get flavor() {

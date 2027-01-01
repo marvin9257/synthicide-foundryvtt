@@ -57,6 +57,8 @@ ITEM SHEET – DEEPER STYLING  ← add-buttons, fieldsets, effects, misc
 
 Rulebook Bold tokens are defined on `body.synthicide-style-bold`; shared component rules consume the `--rb-*` names. Cyberpunk maps its `--cp-*` tokens to these shared names on `body.synthicide-style-cyberpunk`, so it receives the same component coverage with its own visual language.
 
+The action roll dialog uses Foundry fieldsets in Classic and compact themed legends in Bold and Cyberpunk.
+
 | Token | Purpose |
 |---|---|
 | `--rb-accent` | Bright maroon-red — `border-left` accents, hover highlights |

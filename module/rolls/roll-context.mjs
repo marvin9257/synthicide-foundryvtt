@@ -178,6 +178,7 @@ export class RollContext {
       rollData: this.rollData,
       input: this.input,
       sourceItem: this.sourceItem,
+      subtype: this.subtype,
       attributeKey: this.attributeKey,
       attackRangeContext: this.attackRangeContext,
     });
@@ -309,7 +310,7 @@ export function buildRollContext(opts) {
  * self-contained; helper functions (modes, ammo resolution, specialization)
  * remain in `modifiers.mjs` as necessary.
  */
-function applyModifiersToRollData({ actor, rollData, input = {}, sourceItem = null, attributeKey = ATTRIBUTE_COMBAT, attackRangeContext = null }) {
+function applyModifiersToRollData({ actor, rollData, input = {}, sourceItem = null, subtype, attributeKey = ATTRIBUTE_COMBAT, attackRangeContext = null }) {
   const modeAdjusted = applyAttackModeAdjustments({ input, sourceItem });
   const ammoKey = String(input?.specialAmmoUsed ?? sourceItem?.system?.specialAmmo ?? 'none');
   const ammoAttack = resolveAmmoAttackEffects({ ammoKey });
@@ -318,7 +319,7 @@ function applyModifiersToRollData({ actor, rollData, input = {}, sourceItem = nu
   const actorAttribute = Number(getActorAttributeValue(actor, attributeKey));
   rollData.attribute = actorAttribute;
 
-  const resolvedModifiers = computeRollModifiers(actor, input?.rollModifiers);
+  const resolvedModifiers = computeRollModifiers(actor, input?.rollModifiers, { includeOverwhelmed: subtype !== 'damage' });
   rollData.modifierDetails = Array.isArray(resolvedModifiers.modifiers) ? resolvedModifiers.modifiers.slice() : [];
   rollData.actorModifierTotal = resolvedModifiers.total ?? 0;;
 

@@ -38,6 +38,10 @@
         "Name": "Use Shocking Strike Rules",
         "Hint": "Automatically apply riles for a shocking strike where a single, high damage blow (If damage from a single attack exceeds a character’s shock threshold (ST = 10 + AD + modifiers)) might result in incapacitation.  Toughness save is automated too."
       },
+      "SynthicideStatusesOnly": {
+        "Name": "Show Only Synthicide Statuses",
+        "Hint": "Limit status choices for everyone to those used by Synthicide. Existing effects are not removed. Turn this off to show all available statuses."
+      },
       "VirtualGridMovement": {
         "Name": "Use Virtual Grids (Zones)",
         "Hint": "Once combat starts, a 3x3 virtual grid overlay appears to mimic Synthicide's 15'x15' zones (assuming 5' core grid units—the default). Each zone represents a 15'x15' area. Movement is shown as the number of zones crossed, rather than individual grid squares. The virtual grid overlay is disabled when combat ends."
@@ -906,6 +910,12 @@
         "AttackBonus": "Attack Bonus (ATT)",
         "DamageBonus": "Damage Bonus (DMG)",
         "SlugShotMode": "Slug Shot Mode",
+        "Setup": "Setup",
+        "SetupNone": "None",
+        "SetupAim": "Aim — double d10 for ATT",
+        "SetupCrit": "Crit — double d10 for DMG",
+        "DefendApplies": "Target Defend (+1 AD)",
+        "DefendHint": "Uncheck if the target has no cover and isn't engaged with you. If they moved, they still deny your +2 clear shot bonus.",
         "RangeIncrement": "Range Increment",
         "Distance": "Distance (Zones)",
         "RangeModifier": "Range Modifier",
@@ -928,7 +938,8 @@
         "psycherProjector": "Psycher, Projector",
         "psycherRevelator": "Psycher, Revelator",
         "sneak": "Sneak",
-        "starvationPenalty": "Starvation Penalty"
+        "starvationPenalty": "Starvation Penalty",
+        "overwhelmed": "Overwhelmed"
       },
       "Card": {
         "TitleChallenge": "Challenge Roll",
@@ -960,8 +971,11 @@
         "ShieldBonus": "Shield Bonus",
         "EffectiveArmor": "Effective Armor",
         "AttackBonus": "ATT Bonus",
-        "BaseAttackBonus": "Base ATT Bonus",
+        "BaseAttackBonus": "Weapon ATT Bonus",
         "BaseDamageBonus": "Base DMG Bonus",
+        "Setup": "Setup",
+        "DefendBonus": "Defend Bonus",
+        "OverwhelmedTargetBonus": "Overwhelmed Target",
         "RangeModifier": "Range Modifier",
         "RangeIncrement": "Range Increment",
         "Distance": "Distance (Zones)",
@@ -1079,6 +1093,10 @@
         "Attack": "Attack"
       }
     },
+    "Status": {
+      "Defending": "Defending",
+      "Overwhelmed": "Overwhelmed"
+    },
     "Effect": {
       "Source": "Source",
       "Toggle": "Toggle Effect",
@@ -1087,6 +1105,9 @@
       "Inactive": "Inactive Effects"
     },
     "Chat": {
+      "Cinder": {
+        "InitialDamage": "Initial cinder damage against {actor}: {damage}."
+      },
       "Roll": {
         "ApplyDamage": "Apply Damage",
         "ApplyHealing": "Apply Healing"

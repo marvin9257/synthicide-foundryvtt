@@ -17,6 +17,10 @@
   font-style: normal;
 }
 
+.synthicide-status-filtered {
+  display: none !important;
+}
+
 /* Root theme variables */
 :root {
   --synthicide-border-groove: #bdbdbd;
@@ -668,6 +672,11 @@ body.theme-dark .npc-compact .window-content {
         font-size: 0.85em;
         opacity: 0.9;
       }
+
+      & input[type='checkbox'] {
+        justify-self: start;
+        margin: 0;
+      }
     }
   }
 
@@ -695,8 +704,8 @@ body.theme-dark .npc-compact .window-content {
   }
 }
 
-.synthicide-action-roll-form .form-group > label.shield-bonus-label,
-.dialog-form.standard-form .form-group > label.shield-bonus-label {
+.synthicide-action-roll-form .form-group > label.stacked-field-label,
+.dialog-form.standard-form .form-group > label.stacked-field-label {
   align-self: flex-start;
   line-height: 1.2;
   white-space: normal;
@@ -705,7 +714,7 @@ body.theme-dark .npc-compact .window-content {
 }
 
 /* flex-basis only applies where the .form-group ancestor is a flex container (not the grid-based synthicide-action-roll-form) */
-.dialog-form.standard-form .form-group > label.shield-bonus-label {
+.dialog-form.standard-form .form-group > label.stacked-field-label {
   flex: 1;
 }
 
@@ -2787,6 +2796,36 @@ body:is(.synthicide-style-bold, .synthicide-style-cyberpunk) .synthicide-action-
   line-height: 1.1;
 }
 
+body:is(.synthicide-style-bold, .synthicide-style-cyberpunk) .synthicide-roll-dialog .dialog-content fieldset {
+  border: 1px solid color-mix(in srgb, var(--rb-accent) 60%, var(--rb-strong));
+  border-radius: 2px;
+}
+
+body:is(.synthicide-style-bold, .synthicide-style-cyberpunk) .synthicide-roll-dialog .dialog-content fieldset > legend {
+  padding: 4px 10px;
+  border-left: 5px solid var(--rb-accent);
+  background: var(--rb-strong);
+  color: var(--rb-on-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+
+body.synthicide-style-bold .synthicide-roll-dialog .dialog-content fieldset > legend {
+  font-size: 0.9rem;
+}
+
+body:is(.synthicide-style-bold, .synthicide-style-cyberpunk) .synthicide-roll-dialog .form-footer button {
+  border-color: var(--rb-accent);
+}
+
+body.synthicide-style-cyberpunk .synthicide-roll-dialog .dialog-content fieldset > legend,
+body.synthicide-style-cyberpunk .synthicide-roll-dialog .form-footer button {
+  font-family: var(--cp-display-font, "Orbitron", sans-serif);
+}
+
 .synthicide-window-icon {
   display: inline-flex;
   align-items: center;
@@ -4460,6 +4499,9 @@ body:is(.synthicide-style-bold, .synthicide-style-cyberpunk) .synthicide .items-
 
 /* 3. Header and Text Color Adjustments inside Specialized Backgrounds */
 :is(body.theme-dark, .theme-dark) ol.chat-log .chat-message .message-header .message-sender {
+  color: var(--synthicide-c-tan, #c9c7b8);
+}
+:is(body.theme-dark, .theme-dark) ol.chat-log .chat-message .message-header :is(.flavor-text, .whisper-to) {
   color: var(--synthicide-c-tan, #c9c7b8);
 }
 :is(body.theme-dark, .theme-dark) ol.chat-log .chat-message .message-metadata,

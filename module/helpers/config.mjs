@@ -43,6 +43,18 @@ SYNTHICIDE.SHOCK_FLAVOR_KEYS = {
   [SYNTHICIDE.SHOCK_OUTCOMES.MINUS_ONE]: 'SYNTHICIDE.Chat.Shock.FailureMinusOne',
 };
 
+SYNTHICIDE.SETUP_MODES = {
+  NONE: 'none',
+  AIM: 'aim',
+  CRIT: 'crit',
+};
+
+SYNTHICIDE.SETUP_MODE_OPTIONS = [
+  { value: SYNTHICIDE.SETUP_MODES.NONE, label: 'SYNTHICIDE.Roll.Dialog.SetupNone' },
+  { value: SYNTHICIDE.SETUP_MODES.AIM, label: 'SYNTHICIDE.Roll.Dialog.SetupAim' },
+  { value: SYNTHICIDE.SETUP_MODES.CRIT, label: 'SYNTHICIDE.Roll.Dialog.SetupCrit' },
+];
+
 // Shared dropdown options for bodyType and brainType
 SYNTHICIDE.bodyBrainTypes = {
   Organic: 'SYNTHICIDE.Item.BodyType.Organic',
@@ -201,6 +213,7 @@ SYNTHICIDE.SHEET_STYLE_CLASSIC = 'classic';
 SYNTHICIDE.SHEET_STYLE_BOLD = 'rulebookBold';
 SYNTHICIDE.SHEET_STYLE_CYBERPUNK = 'cyberpunk';
 SYNTHICIDE.USE_SHOCKING_STRIKE_KEY = 'useShockingStrike';
+SYNTHICIDE.SYNTHICIDE_STATUSES_ONLY_KEY = 'synthicideStatusesOnly';
 
 // Virtual Grid Movement Setting Key
 SYNTHICIDE.VIRTUAL_GRID_MOVEMENT_KEY = 'virtualGridMovement';
@@ -576,6 +589,18 @@ SYNTHICIDE.WEAPON_MODIFICATIONS = {
 };
 
 SYNTHICIDE.ARC_BONUS = 2; // Flat bonus applied to attacks with the Arc feature
+
+SYNTHICIDE.DEFEND = {
+  STATUS: 'defending',
+  AD_BONUS: 1,
+};
+
+SYNTHICIDE.OVERWHELMED = {
+  STATUS: 'overwhelmed',
+  ROLL_PENALTY: -2,
+  TARGET_BONUS: 1,
+  AP_PENALTY: -1,
+};
 
 SYNTHICIDE.WEAPON_AMMO = {
   none: "SYNTHICIDE.Item.Weapon.Ranged.Ammo.None",

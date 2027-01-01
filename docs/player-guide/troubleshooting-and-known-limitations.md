@@ -52,7 +52,7 @@ Example: assigning a new bioclass replaces the old one and refreshes associated 
    - Bane Tune (+3 damage vs qualifying target type)
    - Arc feature (attack bonus vs synthetics/targets with implants)
    - Spread feature (collateral cards)
-   - Double Shot (+2 damage bonus on spread collateral cards)
+   - Double Shot (+2 damage bonus on spread collateral cards with standard ammo)
    - Slug Shot (damage calculation)
    All other modifications are tracking fields and require manual implementation of their effects.
 2. **Special ammo**: Ammo selection is partially automated. The system currently handles several direct effects and status markers, but broader RAW behavior for ammo still requires manual table resolution.
@@ -61,6 +61,8 @@ Example: assigning a new bioclass replaces the old one and refreshes associated 
 5. **Force barrier lifecycle**: Barrier damage absorption and turn-start recovery exist, but overload/recharge-time lifecycle tracking must still be tracked manually after collapse.
 6. **Cybernetics package logic**: Bioclass slot display exists, but many package/implant effects still need manual setup or manual adjudication.
 7. **Weapon specialization**: Weapon Proficiency traits now apply implemented numeric specialization bonuses by milestone tier, but they do not automate every specialization text rider.
+8. **Spread and special ammo**: Cinder and Anchor do not affect spread collateral, while Cryo does. Some other ammo status effects may still be applied to collateral automatically even where the preview excludes them; resolve those cases manually. See [Cinder and force barrier rulings](combat-workflow.md#cinder-and-force-barrier-rulings).
+9. **Defend**: The +1 AD affects Hit or Miss on the main attack and spread collateral. AP cost, clear shot, blasts, and damage resolution are manual. See [Defend](combat-workflow.md#defend).
 
 ## Troubleshooting
 

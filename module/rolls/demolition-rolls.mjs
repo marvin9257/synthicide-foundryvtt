@@ -2,12 +2,12 @@ import SYNTHICIDE from '../helpers/config.mjs';
 import ItemTemplate from '../documents/ItemTemplate.mjs';
 import { calculateVirtualZoneDistanceBetweenPoints, getRandomScatterCorner } from '../canvas/demolition-scatter-utils.mjs';
 import { SynthicideChatMessage } from '../documents/synthicide-chat-message.mjs';
-import { parseNumeric, FORMULA_CHALLENGE, FORMULA_ATTACK } from './modifiers.mjs';
+import { parseNumeric, FORMULA_CHALLENGE, FORMULA_ATTACK, getOverwhelmedTargetBonus } from './modifiers.mjs';
 import { buildRollContext } from './roll-context.mjs';
 import { getActorToken } from './attack-rolls.mjs';
 import { hasWeaponFeature } from './weapon-proficiency-rules.mjs';
 import { SpecializationData } from './specialization-data.mjs';
-import { localize, normalizeMessageMode } from './roll-utils.mjs';
+import { addRollBonus, localize, normalizeMessageMode } from './roll-utils.mjs';
 
 export async function executeDemolitionActionRoll({ ctx, template }) {
   const plantNumber = getDemolitionPlantNumber(ctx.sourceItem);
@@ -78,6 +78,7 @@ async function executeThrownDemolitionActionRoll({ ctx, template }) {
     damageBonus: finalDamageBonus,
     baseDamageBonus: finalBaseDamageBonus,
     actorModifierTotal: Number(ctx.rollData.actorModifierTotal ?? 0),
+    modifierDetails: Array.isArray(ctx.rollData.modifierDetails) ? ctx.rollData.modifierDetails : [],
     
     blastDiameter,
     placedTemplateUuid: placedRegion?.uuid ?? '',
@@ -166,6 +167,7 @@ async function executePlantedDemolitionActionRoll({ ctx, plantNumber, template }
     damageBonus: finalDamageBonus,
     baseDamageBonus: finalBaseDamageBonus,
     actorModifierTotal: Number(ctx.rollData.actorModifierTotal ?? 0),
+    modifierDetails: Array.isArray(ctx.rollData.modifierDetails) ? ctx.rollData.modifierDetails : [],
     
     blastDiameter,
     placedTemplateUuid: placedRegion?.uuid ?? '',
@@ -244,6 +246,7 @@ async function resolveBlastTargetAttacks({ ctx, specialization, blastTargets, me
       misc: Number(freshCtx.rollData.misc ?? 0),
       attackBonus: Number(freshCtx.rollData.attackBonus ?? 0),
       modifiers: Number(freshCtx.rollData.actorModifierTotal ?? 0) + Number(rollData?.rangeModifier ?? 0),
+      modifierDetails: freshCtx.rollData.modifierDetails,
     };
   } else {
     const freshCtx = buildRollContext({
@@ -260,12 +263,12 @@ async function resolveBlastTargetAttacks({ ctx, specialization, blastTargets, me
       misc: freshCtx.rollData.misc,
       attackBonus: freshCtx.rollData.attackBonus,
       modifiers: Number(freshCtx.rollData.actorModifierTotal) + Number(rollData?.rangeModifier ?? 0),
+      modifierDetails: freshCtx.rollData.modifierDetails,
     };
   }
 
   const attackRoll = await new Roll(FORMULA_ATTACK, attackRollData).evaluate();
   attackRoll.options.rollOrder = 2; // Dice So Nice integration
-  const attackTotal = Number(attackRoll.total ?? 0);
   let firstAttackMessageId = "";
 
   // Securely find the target roll's face value independently of the parent roll formula
@@ -275,20 +278,26 @@ async function resolveBlastTargetAttacks({ ctx, specialization, blastTargets, me
     const targetActor = token.actor;
     if (!targetActor) continue;
     const targetAD = Number(targetActor.system.armorDefense?.value ?? targetActor.system.armorDefense ?? 0);
-    const hit = attackTotal >= targetAD;
+    const overwhelmedTargetBonus = getOverwhelmedTargetBonus(targetActor);
+    const targetRoll = addRollBonus(attackRoll, overwhelmedTargetBonus);
+    const targetAttackTotal = Number(targetRoll.total ?? 0);
+    const hit = targetAttackTotal >= targetAD;
 
     // Construct the standardized database system schema footprint directly with explicit totals
     const cardSystemData = {
       subtype: "attack",
       // Explicit Persistence Rule: Explicitly bind the flat totals to bypass parent message overrides
-      total: attackTotal,
-      attackTotal: attackTotal,
+      total: targetAttackTotal,
+      attackTotal: targetAttackTotal,
+      overwhelmedTargetBonus,
+      modifierDetails: attackRollData.modifierDetails,
+      actorModifierTotal: Number(attackRollData.modifiers ?? 0) - Number(rollData?.rangeModifier ?? 0),
       d10: computedD10, // FIX: RESTORED missing parameter required by executeDerivedDamageRoll!
 
       misc: Number(input?.misc ?? 0),
       modifiers: Number(input?.rollModifiers ?? 0),
       rangeModifier: Number(rollData?.rangeModifier ?? 0),
-      attackBonus: Number(baseAttackBonus),
+      attackBonus: Number(attackRollData.attackBonus ?? 0),
 
       baseLethalValue: Number(sourceItem?.system?.bonuses?.lethal ?? 0),
       shockRdBonus: Number(sourceItem?.system?.shockRdBonus ?? 0) + Number(specialization?.shockRdBonus ?? 0),
@@ -326,7 +335,7 @@ async function resolveBlastTargetAttacks({ ctx, specialization, blastTargets, me
     // Use createActionMessage infrastructure to trigger native local validation context
     let tempMessage = await SynthicideChatMessage.createActionMessage({
       actor,
-      roll: attackRoll,
+      roll: targetRoll,
       messageMode,
       systemData: cardSystemData,
       template,
@@ -342,7 +351,7 @@ async function resolveBlastTargetAttacks({ ctx, specialization, blastTargets, me
       });
     }
 
-    summaryRows.push(`<tr><td>${token.name}</td><td>${targetAD}</td><td>${attackTotal}</td><td>${hit ? localize('SYNTHICIDE.Roll.Outcome.Hit') : localize('SYNTHICIDE.Roll.Outcome.Miss')}</td></tr>`);
+    summaryRows.push(`<tr><td>${token.name}</td><td>${targetAD}</td><td>${targetAttackTotal}</td><td>${hit ? localize('SYNTHICIDE.Roll.Outcome.Hit') : localize('SYNTHICIDE.Roll.Outcome.Miss')}</td></tr>`);
   }
 
   return { summaryRows, firstAttackMessageId };
@@ -407,9 +416,7 @@ function buildDemolitionSpecialization(specializationContext = {}) {
     ? specializationContext
     : SpecializationData.fromObject(specializationContext);
 
-  return {
-    ...specialization.toCardPayload(),
-  };
+  return specialization.toCardPayload();
 }
 
 function buildDemolitionTargetData(sourceItem) {

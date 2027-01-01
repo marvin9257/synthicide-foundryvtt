@@ -1,3 +1,5 @@
+import SYNTHICIDE from '../helpers/config.mjs';
+
 /**
  * The system Combatant document which extends the common Combatant model for vehicle initiative.
  *
@@ -12,6 +14,17 @@ export default class SynthicideCombatant extends Combatant {
   /* -------------------------------------------- */
   /*  Methods                                     */
   /* -------------------------------------------- */
+
+  /** @override */
+  getInitiativeRoll(formula) {
+    if (this.actor?.statuses?.has(SYNTHICIDE.OVERWHELMED.STATUS)) {
+      const baseFormula = formula || this._getInitiativeFormula();
+      const penalty = Math.abs(SYNTHICIDE.OVERWHELMED.ROLL_PENALTY);
+      const label = game.i18n.localize('SYNTHICIDE.Status.Overwhelmed');
+      formula = `(${baseFormula}) - ${penalty}[${label}]`;
+    }
+    return super.getInitiativeRoll(formula);
+  }
 
   /**
    * Acquire the default dice formula which should be used to roll initiative for this combatant.

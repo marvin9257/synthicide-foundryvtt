@@ -85,7 +85,7 @@ For weapon attacks with the Spread feature, additional per-target damage cards m
 
 ## Important: Damage Floor and Modification Mechanics
 
-1. **Zero Damage Floor**: Damage rolls cannot produce less than 0 damage, even if target defenses or penalties reduce the total below zero.
+1. **Zero Damage Floor**: A negative calculated damage-card total is floored at 0. For weapon damage, this happens before cinder damage is added and before a target's force barrier absorbs damage.
 2. **Modification Bonuses**: Only implemented automatic modification mechanics are included in chat card calculations. These include Battle Assist's Combat floor, Expert Crafting damage, Enhanced Alloy attack, Bane Tune bonus damage, and Arc attack bonus. All other modification effects must be applied manually.
 3. **Special Ammo**: Ammo is partially automated. Some ammo applies automatic statuses or direct numeric changes, but complex rule handling still requires table resolution.
 4. **Weapon Specialization**: Weapon Proficiency traits apply implemented numeric specialization bonuses by tier when specialization matches the weapon family. Not all specialization text is automated.
@@ -141,10 +141,10 @@ Example: a weapon with Battle Assist 2, Expert Crafting +1, and Arc feature show
    - Bane Tune (+3 damage vs qualifying target type)
    - Arc feature (attack bonus vs synthetics/targets with implants)
    - Spread feature (generates collateral cards)
-   - Double Shot (+2 damage bonus on spread collateral cards)
+   - Double Shot (+2 damage bonus on spread collateral cards with standard ammo)
    - Slug Shot (damage calculation)
    - Cryo ammo (`Frozen` status)
-   - Cinder ammo (`Burning` status, immediate `1d10`, automated turn-start burning)
+   - Cinder ammo (immediate `1d10`, conditional `Burning` status, automated turn-start burning; see [cinder rulings](combat-workflow.md#cinder-and-force-barrier-rulings))
    - Flash ammo (`Blind` status and automated turn-start recovery check)
    - Homing ammo (lethal `6` and `Target` marker)
    - Power Wounding ammo (lethal `8` and extra `2d10` on the derived damage roll)

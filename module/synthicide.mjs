@@ -30,6 +30,7 @@ import {itemPilesIntegration} from './hooks/itemPilesIntegration.js'
 import SynthicideCombatant from './documents/combatant.mjs';
 import { executeAttackActionRoll } from './rolls/attack-rolls.mjs';
 import { getControlledActor } from './helpers/get-controlled-actor.mjs';
+import { refreshStatusFilters, registerStatusFilterHooks } from './hooks/status-filter.mjs';
 
 const collections = foundry.documents.collections;
 
@@ -139,6 +140,7 @@ Hooks.once('init', function () {
   // Register application/document hooks
   registerSynthicideChatContextHook();
   registerCombatTrackerApHooks();
+  registerStatusFilterHooks();
   itemPilesIntegration();
 
   // Register sheet application classes
@@ -199,6 +201,17 @@ Hooks.once('init', function () {
   // Use custom ruler for virtual grid measurement
   CONFIG.Canvas.rulerClass = SynthicideVirtualRuler;
   CONFIG.Token.rulerClass = SynthicideVirtualTokenRuler;
+
+  CONFIG.statusEffects[SYNTHICIDE.DEFEND.STATUS] = {
+    id: SYNTHICIDE.DEFEND.STATUS,
+    name: 'SYNTHICIDE.Status.Defending',
+    img: 'icons/svg/shield.svg',
+  };
+  CONFIG.statusEffects[SYNTHICIDE.OVERWHELMED.STATUS] = {
+    id: SYNTHICIDE.OVERWHELMED.STATUS,
+    name: 'SYNTHICIDE.Status.Overwhelmed',
+    img: 'icons/svg/explosion.svg',
+  };
 
   // Register extened ActiveEffects and custom config sheet
   CONFIG.ActiveEffect.documentClass = SynthicideActiveEffect;
@@ -353,7 +366,7 @@ function applySheetStyleMode(mode) {
   const doc = globalThis.document;
   if (!doc) return;
 
-  const roots = [doc.body, doc.documentElement].filter(Boolean);
+  const roots = [doc.body, doc.documentElement].filter(Boolean); // Filters out null and undefined from array
   for (const root of roots) {
     root.classList.remove(
       'synthicide-style-classic',
@@ -418,6 +431,16 @@ function registerSettings() {
     config: true,
     type: Boolean,
     default: true,
+  });
+
+  game.settings.register('synthicide', SYNTHICIDE.SYNTHICIDE_STATUSES_ONLY_KEY, {
+    name: 'SYNTHICIDE.Settings.SynthicideStatusesOnly.Name',
+    hint: 'SYNTHICIDE.Settings.SynthicideStatusesOnly.Hint',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: refreshStatusFilters,
   });
 
   // Virtual Grid Movement Display Setting

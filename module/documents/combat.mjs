@@ -1,3 +1,4 @@
+import SYNTHICIDE from "../helpers/config.mjs";
 import { safeRenderVirtualGrid } from "../canvas/virtual-grid-overlay.mjs";
 import { SynthicideChatMessage } from "./synthicide-chat-message.mjs";
 
@@ -100,19 +101,6 @@ export default class SynthicideCombat extends foundry.documents.Combat {
   }
 
   /** @override */
-  async startCombat() {
-    const result = await super.startCombat();
-    return result;
-  }
-
-  /** @override */
-  async endCombat() {
-    const result = await super.endCombat();
-    return result;
-  }
-
-
-  /** @override */
   async _onUpdate(data, options, userId) {
     await super._onUpdate(data, options, userId);
     // Only update overlay if combat is starting (first turn of first round)
@@ -128,12 +116,21 @@ export default class SynthicideCombat extends foundry.documents.Combat {
   }
 
   /** @override */  
-  async _onStartTurn(combatant) {
-    await super._onStartTurn(combatant);
+  async _onStartTurn(combatant, context) {
+    await super._onStartTurn(combatant, context);
     const actor = combatant?.actor;
     if (!actor || actor.statuses?.has('dead')) return;
 
     await this.resetCombatantActionPointsForTurn(combatant);
+
+    if (actor.statuses?.has(SYNTHICIDE.OVERWHELMED.STATUS)) {
+      await this.modifyCombatantActionPoints(combatant, SYNTHICIDE.OVERWHELMED.AP_PENALTY);
+      await actor.toggleStatusEffect(SYNTHICIDE.OVERWHELMED.STATUS, { active: false });
+    }
+
+    if (actor.statuses?.has(SYNTHICIDE.DEFEND.STATUS)) {
+      await actor.toggleStatusEffect(SYNTHICIDE.DEFEND.STATUS, { active: false });
+    }
 
     const messageMode = game.settings.get('core', 'messageMode');
     await this._refreshForceBarrierOnStartTurn(actor);
@@ -162,6 +159,7 @@ export default class SynthicideCombat extends foundry.documents.Combat {
       await actor.damageActor(cinderDamage, {
         messageMode,
         specialAmmoUsed: 'none',
+        bypassForceBarrier: true,
       });
 
       await cinderRoll.toMessage({

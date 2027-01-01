@@ -1,5 +1,6 @@
 // module/data/cards/attack-card.mjs
-import { buildEquationTerms, localize, getAttributeLabel } from "../../rolls/roll-utils.mjs";
+import SYNTHICIDE from "../../helpers/config.mjs";
+import { addRollBonus, buildEquationTerms, formatRollModifiers, formatSignedNumber, localize, getAttributeLabel } from "../../rolls/roll-utils.mjs";
 import { CombatCardSystemData } from "./combat-card.mjs";
 import { buildWeaponSpecializationMetadataRows } from "../../rolls/weapon-proficiency-rules.mjs";
 
@@ -15,6 +16,10 @@ export class AttackCardSystemData extends CombatCardSystemData {
     schema.attackTotal = new fields.NumberField({...requiredInteger, initial: 0});
     schema.armor = new fields.NumberField({...requiredInteger, initial: 0});
     schema.shieldBonus = new fields.NumberField({...requiredInteger, initial: 0});
+    schema.defendBonus = new fields.NumberField({...requiredInteger, initial: 0});
+    schema.overwhelmedTargetBonus = new fields.NumberField({...requiredInteger, initial: 0});
+    schema.modifierDetails = new fields.ArrayField(new fields.ObjectField(), { required: false, initial: [] });
+    schema.actorModifierTotal = new fields.NumberField({...requiredInteger, initial: 0});
     schema.damageBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.baseAttackBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.baseDamageBonus = new fields.NumberField({...requiredInteger, initial: 0});
@@ -35,6 +40,11 @@ export class AttackCardSystemData extends CombatCardSystemData {
     schema.extraDamageDice = new fields.NumberField({...requiredInteger, initial: 0});
     schema.baneDamageBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.slugShotActive = new fields.BooleanField({ required: false, initial: false });
+    schema.setupMode = new fields.StringField({
+      required: false,
+      choices: Object.values(SYNTHICIDE.SETUP_MODES),
+      initial: SYNTHICIDE.SETUP_MODES.NONE,
+    });
     
     // FIX: Switched to a generic ArrayField to prevent validation crashes from weapon document objects
     schema.weaponModifications = new fields.ArrayField(new fields.JSONField());
@@ -50,7 +60,7 @@ export class AttackCardSystemData extends CombatCardSystemData {
     super.prepareDerivedData();
     
     // 1. Calculate effective composite defense thresholds
-    this.effectiveArmor = this.armor + this.shieldBonus;
+    this.effectiveArmor = this.armor + this.shieldBonus + (this.defendBonus ?? 0);
     
     // 2. Evaluate hits using our explicit schema parameter
     this.hit = Number(this.attackTotal ?? 0) >= this.effectiveArmor;
@@ -71,6 +81,16 @@ export class AttackCardSystemData extends CombatCardSystemData {
       && this.attributeValue === this.battleAssistValue;
   }
 
+  get rollsToRender() {
+    const rolls = super.rollsToRender;
+    const roll = rolls[0];
+    // Older cards saved the target bonus separately from their roll.
+    if (roll && this.overwhelmedTargetBonus && roll.total + this.overwhelmedTargetBonus === this.attackTotal) {
+      return [addRollBonus(roll, this.overwhelmedTargetBonus), ...rolls.slice(1)];
+    }
+    return rolls;
+  }
+
   get title() {
     return localize('SYNTHICIDE.Roll.Card.TitleAttack');
   }
@@ -84,7 +104,7 @@ export class AttackCardSystemData extends CombatCardSystemData {
   }
 
   get showTotalRow() {
-    return false;
+    return Boolean(this.overwhelmedTargetBonus);
   }
 
   get showEffectOutcomeRow() {
@@ -92,7 +112,8 @@ export class AttackCardSystemData extends CombatCardSystemData {
   }
 
   get equation() {
-    return String(this.parent?.roll?.result || this.parent?.roll?.formula || '');
+    const roll = this.rollsToRender[0];
+    return String(roll?.result || roll?.formula || '');
   }
 
   get equationTerms() {
@@ -108,21 +129,44 @@ export class AttackCardSystemData extends CombatCardSystemData {
       { label: localize('SYNTHICIDE.Roll.Card.Armor'), value: String(this.armor) }
     ];
 
-    if (this.baseAttackBonus !== 0) {
-      rows.push({
-        label: localize('SYNTHICIDE.Roll.Card.BaseAttackBonus'),
-        value: String(this.baseAttackBonus)
-      });
-    }
+    // TODO: Hidden because it reads as conflicting with ATT Bonus, which also includes
+    // dialog edits and other modifiers. Revisit, possibly as a full breakdown.
+    // if (this.baseAttackBonus !== 0) {
+    //   rows.push({
+    //     label: localize('SYNTHICIDE.Roll.Card.BaseAttackBonus'),
+    //     value: String(this.baseAttackBonus)
+    //   });
+    // }
 
     if (this.shieldBonus !== 0) {
       rows.push({ 
         label: localize('SYNTHICIDE.Roll.Card.ShieldBonus'), 
-        value: this.shieldBonus > 0 ? `+${this.shieldBonus}` : String(this.shieldBonus) 
+        value: formatSignedNumber(this.shieldBonus)
       });
-      rows.push({ 
-        label: localize('SYNTHICIDE.Roll.Card.EffectiveArmor'), 
-        value: String(this.effectiveArmor) 
+    }
+
+    if (this.defendBonus) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.DefendBonus'),
+        value: `+${this.defendBonus}`,
+      });
+    }
+
+    if (this.overwhelmedTargetBonus) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.OverwhelmedTargetBonus'),
+        value: `+${this.overwhelmedTargetBonus}`,
+      });
+    }
+
+    for (const modifier of formatRollModifiers(this.modifierDetails)) {
+      rows.push({ label: modifier.label, value: modifier.valueDisplay });
+    }
+
+    if (this.shieldBonus !== 0 || this.defendBonus) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.EffectiveArmor'),
+        value: String(this.effectiveArmor),
       });
     }
 
@@ -135,6 +179,18 @@ export class AttackCardSystemData extends CombatCardSystemData {
       rows.push({
         label: localize('SYNTHICIDE.Roll.Card.SlugShotMode'),
         value: '-2 ATT, +2 DMG',
+      });
+    }
+
+    if (this.setupMode === SYNTHICIDE.SETUP_MODES.AIM) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.Setup'),
+        value: localize('SYNTHICIDE.Roll.Dialog.SetupAim'),
+      });
+    } else if (this.setupMode === SYNTHICIDE.SETUP_MODES.CRIT) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.Setup'),
+        value: localize('SYNTHICIDE.Roll.Dialog.SetupCrit'),
       });
     }
 

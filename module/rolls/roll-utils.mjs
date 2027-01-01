@@ -13,6 +13,18 @@ export function formatSignedNumber(value) {
   return `${numeric}`;
 }
 
+export function addRollBonus(roll, bonus) {
+  if (!bonus) return roll;
+  const { NumericTerm, OperatorTerm } = foundry.dice.terms;
+  const adjustedRoll = roll.constructor.fromTerms([
+    ...roll.terms,
+    new OperatorTerm({ operator: '+' }),
+    new NumericTerm({ number: bonus }).evaluate(),
+  ], { ...roll.options });
+  adjustedRoll.data = roll.data;
+  return adjustedRoll;
+}
+
 export function formatModifierKey(key) {
   return String(key ?? '')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')

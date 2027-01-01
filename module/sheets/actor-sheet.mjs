@@ -606,7 +606,7 @@ export class SynthicideActorSheet extends api.HandlebarsApplicationMixin(
       case "cynicism":
         path = "system.cynicism";
         current = Number(this.actor.system.cynicism ?? 0);
-        max = 10;
+        max = 11;
         break;
       case "foodDays":
         path = "system.foodDays.value";

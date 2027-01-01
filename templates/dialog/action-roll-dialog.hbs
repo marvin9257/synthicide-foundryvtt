@@ -82,12 +82,12 @@
       </div>
 
       <div class="form-group">
-        <label>{{localize "SYNTHICIDE.Roll.Card.BaseAttackBonus"}}</label>
+        <label>{{localize "SYNTHICIDE.Roll.Card.AttackBonus"}}</label>
         <input type="number" name="attackBonus" value="{{defaultAttackBonus}}" step="1" />
       </div>
 
       <div class="form-group">
-        <label>{{localize "SYNTHICIDE.Roll.Card.BaseDamageBonus"}}</label>
+        <label class="stacked-field-label">{{localize "SYNTHICIDE.Roll.Card.BaseDamageBonus"}}</label>
         <input type="number" name="damageBonus" value="{{defaultDamageBonus}}" step="1" />
       </div>
 
@@ -97,6 +97,13 @@
           <input type="checkbox" name="slugShotActive" {{checked defaultSlugShotActive}} />
         </div>
       {{/if}}
+
+      <div class="form-group">
+        <label>{{localize "SYNTHICIDE.Roll.Dialog.Setup"}}</label>
+        <select name="setupMode">
+          {{selectOptions setupOptions selected=defaultSetupMode localize=true}}
+        </select>
+      </div>
 
       <div class="form-group">
         <label>{{localize "SYNTHICIDE.Roll.Dialog.RangeModifier"}}</label>
@@ -110,12 +117,22 @@
       {{/if}}
 
       <div class="form-group">
-        <label class="shield-bonus-label">{{localize "SYNTHICIDE.Roll.Dialog.ShieldBonus"}}</label>
+        <label class="stacked-field-label">{{localize "SYNTHICIDE.Roll.Dialog.ShieldBonus"}}</label>
         <div class="field-stack">
           <input type="number" name="shieldBonus" value="{{defaultShieldBonus}}" step="1" />
           <p class="notes">{{localize shieldBonusHintKey}}</p>
         </div>
       </div>
+
+      {{#if showDefendToggle}}
+        <div class="form-group">
+          <label class="stacked-field-label">{{localize "SYNTHICIDE.Roll.Dialog.DefendApplies"}}</label>
+          <div class="field-stack">
+            <input type="checkbox" name="defendApplies" checked />
+            <p class="notes">{{localize "SYNTHICIDE.Roll.Dialog.DefendHint"}}</p>
+          </div>
+        </div>
+      {{/if}}
     </fieldset>
   {{/if}}
 </form>

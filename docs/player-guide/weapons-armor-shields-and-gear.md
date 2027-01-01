@@ -82,7 +82,7 @@ Modifications change how a weapon behaves in combat. Some have automatic mechani
 3. **Enhanced Alloy**: Adds +1 bonus to attack rolls.
 4. **Bane Tune (Organics/Synthetics)**: Adds +3 damage against qualifying targets.
 5. **Arc** (Ranged/Melee): Adds +2 attack bonus when attacking synthetic targets or targets with implants.
-6. **Double Shot** (Ranged): Adds its configured damage bonus to spread collateral damage cards when those cards are generated.
+6. **Double Shot** (Ranged): Adds its configured damage bonus to spread collateral damage cards when using standard ammo, but not special ammo. See [spread rulings](combat-workflow.md#cinder-and-force-barrier-rulings).
 7. **Slug Shot** (Ranged): Affects damage calculation with modified projectile mechanics.
 
 ### Modifications Without Automatic Mechanics
@@ -135,7 +135,7 @@ Special ammo types are selectable on ranged weapons. Some ammo behavior is autom
 
 1. **None**: Standard ammunition.
 2. **Cryo**: Applies the `Frozen` status on hit. The system removes `Frozen` automatically at end of turn. Any broader RAW interpretation beyond that status is manual.
-3. **Cinder**: Applies `Burning` on hit and rolls immediate extra `1d10` damage. Burning damage is then rolled automatically at the start of the target's turn until the effect ends.
+3. **Cinder**: Rolls immediate extra `1d10` damage and conditionally applies `Burning`; ongoing burning is rolled at turn start. See [Cinder and force barrier rulings](combat-workflow.md#cinder-and-force-barrier-rulings) for barrier, shock, and existing-burn assumptions.
 4. **Knock Back**: Knockback effects are manual.
 5. **Homing**: Sets lethal to `6` and applies the `Target` status on hit. Any RAW homing/retargeting advantage beyond that marker is manual.
 6. **Poison**: Applies a `Poison` status marker on hit. Ongoing poison rules remain manual.

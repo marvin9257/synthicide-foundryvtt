@@ -1,7 +1,7 @@
 import SYNTHICIDE from '../helpers/config.mjs';
 import { hasWeaponFeature } from './weapon-proficiency-rules.mjs';
 import { SpecializationData } from './specialization-data.mjs';
-import { FORMULA_ATTACK, hasWeaponModification } from './modifiers.mjs';
+import { FORMULA_ATTACK, FORMULA_ATTACK_AIM, getOverwhelmedTargetBonus, hasWeaponModification } from './modifiers.mjs';
 import { getSpreadCollateralTokens, calculateVirtualDistanceBetweenTokens } from '../canvas/synthicide-virtual-ruler-utils.mjs';
 import { localize, normalizeMessageMode } from './roll-utils.mjs';
 import { SynthicideChatMessage } from '../documents/synthicide-chat-message.mjs';
@@ -12,20 +12,32 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
   const messageMode = normalizeMessageMode(ctx.input.messageMode);
   const attackRangeContext = ctx.attackRangeContext;
   const specializationContext = ctx.specialization || {};
+  const setupMode = [SYNTHICIDE.SETUP_MODES.AIM, SYNTHICIDE.SETUP_MODES.CRIT].includes(ctx.input.setupMode)
+    ? ctx.input.setupMode
+    : SYNTHICIDE.SETUP_MODES.NONE;
 
   if (attackRangeContext?.isImpossible) {
     ui.notifications.warn(localize('SYNTHICIDE.Roll.Warnings.MeleeOutOfRange'));
     return null;
   }
 
-  // 1. Evaluate the Roll
-  const effectiveRollData = rollData ?? ctx.rollData;
-  const evaluatedRoll = await new Roll(FORMULA_ATTACK, effectiveRollData).evaluate();
-  const attackTotal = Number(evaluatedRoll.total ?? 0);
-
-  // 2. Fetch Target and Shield Details dynamically
+  // 1. Resolve the target bonus before evaluating the roll.
   const targetDefenseContext = getTargetDefense({ notify: false });
   const targetToken = getSingleTargetToken({ notify: false });
+  const overwhelmedTargetBonus = getOverwhelmedTargetBonus(targetToken?.actor);
+
+  // 2. Evaluate the Roll
+  const effectiveRollData = rollData ?? ctx.rollData;
+  const baseFormula = setupMode === SYNTHICIDE.SETUP_MODES.AIM ? FORMULA_ATTACK_AIM : FORMULA_ATTACK;
+  const formula = overwhelmedTargetBonus ? `${baseFormula} + @overwhelmedTargetBonus` : baseFormula;
+  const attackRollData = overwhelmedTargetBonus ? { ...effectiveRollData, overwhelmedTargetBonus } : effectiveRollData;
+  const evaluatedRoll = await new Roll(formula, attackRollData).evaluate();
+  const attackTotal = Number(evaluatedRoll.total ?? 0);
+  const baseAttackTotal = attackTotal - overwhelmedTargetBonus;
+
+  // Melee attackers are engaged, so Defend always counts; otherwise the dialog decides.
+  const defendApplies = targetDefenseContext.isDefending
+    && (sourceItem?.system?.weaponClass === 'melee' || Boolean(ctx.input.defendApplies));
 
   // 3. Assemble inputs safely
   const resolvedInput = buildResolvedAttackInput({
@@ -55,6 +67,8 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
 
     armor: Number(resolvedInput.armor ?? targetDefenseContext.armor ?? 0),
     shieldBonus: Number(resolvedInput.shieldBonus ?? targetDefenseContext.shieldBonus ?? 0),
+    defendBonus: defendApplies ? SYNTHICIDE.DEFEND.AD_BONUS : 0,
+    overwhelmedTargetBonus,
 
     attackBonus: Number(resolvedInput.attackBonus ?? 0),
     damageBonus: Number(resolvedInput.damageBonus ?? 0),
@@ -64,6 +78,7 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
     misc: Number(ctx.input.misc ?? 0),
     modifiers: Number(ctx.rollData.modifiers ?? 0),
     actorModifierTotal: Number(ctx.rollData.actorModifierTotal ?? 0),
+    modifierDetails: Array.isArray(effectiveRollData.modifierDetails) ? effectiveRollData.modifierDetails : [],
     rangeModifier: Number(ctx.rollData.rangeModifier ?? 0),
     
     attribute: String(ctx.attributeKey ?? 'combat'), 
@@ -79,6 +94,7 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
     extraDamageDice: Number(resolvedInput.extraDamageDice ?? 0),
     baneDamageBonus: Number(resolvedInput.baneDamageBonus ?? 0),
     slugShotActive: !!(resolvedInput.slugShotActive),
+    setupMode,
     weaponModifications: Array.isArray(sourceItem?.system?.modifications) 
       ? sourceItem.system.modifications 
       : sourceItem?.system?.modifications instanceof Set 
@@ -107,12 +123,14 @@ export async function executeAttackActionRoll({ ctx, rollData = null, template }
     await executeSpreadCollateralCard({
       actor,
       sourceItem,
-      attackTotal,
+      attackTotal: baseAttackTotal,
       attributeValue: ctx.rollData.attribute,
       specializationContext,
       messageMode,
       attackMessage,
-      rollData: ctx.rollData
+      targetToken,
+      rollData: ctx.rollData,
+      specialAmmoUsed: resolvedInput.specialAmmoUsed,
     });
   }
 
@@ -200,6 +218,7 @@ export function getTargetDefense({ notify = true } = {}) {
     return {
       armor: Number.isFinite(armor) ? armor : defaultValue,
       shieldBonus: Number.isFinite(shieldBonus) ? shieldBonus : 0,
+      isDefending: Boolean(targetActor?.statuses?.has(SYNTHICIDE.DEFEND.STATUS)),
     };
   }
 
@@ -207,7 +226,7 @@ export function getTargetDefense({ notify = true } = {}) {
     if (game.user.targets?.size > 1) ui.notifications.warn(localize('SYNTHICIDE.Roll.Warnings.TooManyTargets'));
     else ui.notifications.warn(localize('SYNTHICIDE.Roll.Warnings.NoTarget'));
   }
-  return { armor: defaultValue, shieldBonus: 0 };
+  return { armor: defaultValue, shieldBonus: 0, isDefending: false };
 }
 
 function getTokenObject(token) {
@@ -280,21 +299,24 @@ function buildResolvedAttackInput({ input, rollData, attackRangeContext, baneDam
   };
 }
 
-async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, attributeValue, specializationContext = {}, messageMode, attackMessage, rollData = {} }) {
+async function executeSpreadCollateralCard({ actor, sourceItem, targetToken, attackTotal, attributeValue, specializationContext = {}, messageMode, attackMessage, rollData = {}, specialAmmoUsed = 'none' }) {
   const attackerToken = getActorToken(actor);
-  const targetToken = getSingleTargetToken({ notify: false });
   if (!attackerToken || !targetToken) return;
 
   const candidates = getSpreadCollateralTokens(attackerToken, targetToken);
   if (!candidates.length) return;
 
+  // Collateral targets are normally covered by the primary target, so Defend applies to them.
   const hitTokens = candidates.filter((token) => {
     const armor = Number(token.actor?.system?.armorDefense?.value ?? token.actor?.system?.armorDefense ?? 0);
-    return attackTotal >= armor;
+    const defendBonus = token.actor?.statuses?.has(SYNTHICIDE.DEFEND.STATUS) ? SYNTHICIDE.DEFEND.AD_BONUS : 0;
+    return attackTotal + getOverwhelmedTargetBonus(token.actor) >= armor + defendBonus;
   });
 
   const baseDamageBonus = Number(sourceItem?.system?.bonuses.damage ?? 0) + Number(specializationContext.damageBonus ?? 0);
-  const doubleShotBonus = Number(sourceItem?.system?.bonuses.doubleShotBonus ?? 0);
+  const doubleShotBonus = specialAmmoUsed === 'none'
+    ? Number(sourceItem?.system?.bonuses.doubleShotBonus ?? 0)
+    : 0;
   const lethal = Number(sourceItem?.system?.bonuses.lethal ?? 0);
 
   if (!hitTokens.length) {
@@ -317,10 +339,15 @@ async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, att
     return;
   }
 
+  const modifierDetails = (rollData.modifierDetails ?? []).filter((modifier) => modifier.key !== SYNTHICIDE.OVERWHELMED.STATUS);
+  const overwhelmedPenalty = (rollData.modifierDetails ?? [])
+    .filter((modifier) => modifier.key === SYNTHICIDE.OVERWHELMED.STATUS)
+    .reduce((total, modifier) => total + modifier.value, 0);
+  const actorModifierTotal = Number(rollData.actorModifierTotal ?? 0) - overwhelmedPenalty;
+
   for (const collateralToken of hitTokens) {
     const baneDamageBonus = getBaneDamageBonus({ sourceItem, targetActor: collateralToken.actor });
     const damageBonus = baseDamageBonus + doubleShotBonus + baneDamageBonus;
-    const actorModifierTotal = Number(rollData.actorModifierTotal ?? 0);
     const flatDamage = attributeValue + damageBonus + actorModifierTotal;
 
     const systemData = {
@@ -329,16 +356,17 @@ async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, att
       messageMode: messageMode,
       
       d10: 0,
-      total: flatDamage,
+      total: Math.max(0, flatDamage),
       extraDamageDice: 0,
       attributeValue: attributeValue,
-      specialAmmoUsed: String(sourceItem?.system?.specialAmmo ?? 'none'),
+      specialAmmoUsed: ['cinder', 'anchor'].includes(specialAmmoUsed) ? 'none' : specialAmmoUsed,
       
       damageBonus: damageBonus,
       lethal: lethal,
       shockRdBonus: 0,
       baneDamageBonus: baneDamageBonus,
       doubleShotBonus: doubleShotBonus,
+      overwhelmedTargetBonus: getOverwhelmedTargetBonus(collateralToken.actor),
       slugShotActive: false,
       baseDamageBonus: baseDamageBonus,
       hideAttributeRow: false,
@@ -351,11 +379,11 @@ async function executeSpreadCollateralCard({ actor, sourceItem, attackTotal, att
       sourceItemUuid: sourceItem?.uuid ?? null,
       sourceMessageId: attackMessage?.id || null,
       
-      clamped: false,
+      clamped: flatDamage < 0,
       rawTotal: flatDamage,
       
       actorModifierTotal: actorModifierTotal,
-      modifierDetails: Array.isArray(rollData.modifierDetails) ? rollData.modifierDetails : [],
+      modifierDetails,
       specialization: SpecializationData.fromObject(specializationContext).toCardPayload()
     };
 
