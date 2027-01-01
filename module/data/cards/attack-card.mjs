@@ -1,6 +1,6 @@
 // module/data/cards/attack-card.mjs
 import SYNTHICIDE from "../../helpers/config.mjs";
-import { buildEquationTerms, localize, getAttributeLabel } from "../../rolls/roll-utils.mjs";
+import { addRollBonus, buildEquationTerms, formatRollModifiers, formatSignedNumber, localize, getAttributeLabel } from "../../rolls/roll-utils.mjs";
 import { CombatCardSystemData } from "./combat-card.mjs";
 import { buildWeaponSpecializationMetadataRows } from "../../rolls/weapon-proficiency-rules.mjs";
 
@@ -17,6 +17,9 @@ export class AttackCardSystemData extends CombatCardSystemData {
     schema.armor = new fields.NumberField({...requiredInteger, initial: 0});
     schema.shieldBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.defendBonus = new fields.NumberField({...requiredInteger, initial: 0});
+    schema.overwhelmedTargetBonus = new fields.NumberField({...requiredInteger, initial: 0});
+    schema.modifierDetails = new fields.ArrayField(new fields.ObjectField(), { required: false, initial: [] });
+    schema.actorModifierTotal = new fields.NumberField({...requiredInteger, initial: 0});
     schema.damageBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.baseAttackBonus = new fields.NumberField({...requiredInteger, initial: 0});
     schema.baseDamageBonus = new fields.NumberField({...requiredInteger, initial: 0});
@@ -78,6 +81,16 @@ export class AttackCardSystemData extends CombatCardSystemData {
       && this.attributeValue === this.battleAssistValue;
   }
 
+  get rollsToRender() {
+    const rolls = super.rollsToRender;
+    const roll = rolls[0];
+    // Older cards saved the target bonus separately from their roll.
+    if (roll && this.overwhelmedTargetBonus && roll.total + this.overwhelmedTargetBonus === this.attackTotal) {
+      return [addRollBonus(roll, this.overwhelmedTargetBonus), ...rolls.slice(1)];
+    }
+    return rolls;
+  }
+
   get title() {
     return localize('SYNTHICIDE.Roll.Card.TitleAttack');
   }
@@ -91,7 +104,7 @@ export class AttackCardSystemData extends CombatCardSystemData {
   }
 
   get showTotalRow() {
-    return false;
+    return Boolean(this.overwhelmedTargetBonus);
   }
 
   get showEffectOutcomeRow() {
@@ -99,7 +112,8 @@ export class AttackCardSystemData extends CombatCardSystemData {
   }
 
   get equation() {
-    return String(this.parent?.rolls?.[0]?.result || this.parent?.rolls?.[0]?.formula || '');
+    const roll = this.rollsToRender[0];
+    return String(roll?.result || roll?.formula || '');
   }
 
   get equationTerms() {
@@ -115,17 +129,19 @@ export class AttackCardSystemData extends CombatCardSystemData {
       { label: localize('SYNTHICIDE.Roll.Card.Armor'), value: String(this.armor) }
     ];
 
-    if (this.baseAttackBonus !== 0) {
-      rows.push({
-        label: localize('SYNTHICIDE.Roll.Card.BaseAttackBonus'),
-        value: String(this.baseAttackBonus)
-      });
-    }
+    // TODO: Hidden because it reads as conflicting with ATT Bonus, which also includes
+    // dialog edits and other modifiers. Revisit, possibly as a full breakdown.
+    // if (this.baseAttackBonus !== 0) {
+    //   rows.push({
+    //     label: localize('SYNTHICIDE.Roll.Card.BaseAttackBonus'),
+    //     value: String(this.baseAttackBonus)
+    //   });
+    // }
 
     if (this.shieldBonus !== 0) {
       rows.push({ 
         label: localize('SYNTHICIDE.Roll.Card.ShieldBonus'), 
-        value: this.shieldBonus > 0 ? `+${this.shieldBonus}` : String(this.shieldBonus) 
+        value: formatSignedNumber(this.shieldBonus)
       });
     }
 
@@ -134,6 +150,17 @@ export class AttackCardSystemData extends CombatCardSystemData {
         label: localize('SYNTHICIDE.Roll.Card.DefendBonus'),
         value: `+${this.defendBonus}`,
       });
+    }
+
+    if (this.overwhelmedTargetBonus) {
+      rows.push({
+        label: localize('SYNTHICIDE.Roll.Card.OverwhelmedTargetBonus'),
+        value: `+${this.overwhelmedTargetBonus}`,
+      });
+    }
+
+    for (const modifier of formatRollModifiers(this.modifierDetails)) {
+      rows.push({ label: modifier.label, value: modifier.valueDisplay });
     }
 
     if (this.shieldBonus !== 0 || this.defendBonus) {

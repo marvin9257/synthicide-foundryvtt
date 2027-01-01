@@ -393,6 +393,7 @@ async function executeChallengeActionRoll({ ctx } = {}) {
     d10: d10Value,
     misc: Number(ctx.rollData.misc ?? 0),
     modifiers: Number(ctx.rollData.modifiers ?? 0),
+    modifierDetails: Array.isArray(ctx.rollData.modifierDetails) ? ctx.rollData.modifierDetails : [],
     attributeValue: Number(ctx.rollData.attribute ?? 0),
     actorUuid: actorObj?.uuid ?? null,
     actorName: actorObj?.name ?? ""
@@ -425,6 +426,7 @@ async function executeDriverVelocityActionRoll({ ctx } = {}) {
     d10: d10Value,
     misc: Number(ctx.rollData.misc ?? 0),
     modifiers: Number(ctx.rollData.modifiers ?? 0),
+    modifierDetails: Array.isArray(ctx.rollData.modifierDetails) ? ctx.rollData.modifierDetails : [],
     attributeValue: velocity,
     actorUuid: actorObj?.uuid ?? null,
     actorName: actorObj?.name ?? ""

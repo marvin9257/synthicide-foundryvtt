@@ -33,6 +33,7 @@ export class DamageCardSystemData extends CombatCardSystemData {
     schema.damageBonus = new fields.NumberField({ required: false, integer: true, initial: 0 });
     schema.baneDamageBonus = new fields.NumberField({ required: false, integer: true, initial: 0 });
     schema.doubleShotBonus = new fields.NumberField({ required: false, integer: true, initial: 0 });
+    schema.overwhelmedTargetBonus = new fields.NumberField({ required: false, integer: true, initial: 0 });
     schema.slugShotActive = new fields.BooleanField({ required: false, initial: false });
     schema.baseDamageBonus = new fields.NumberField({ required: false, integer: true, initial: 0 });
     schema.dmgMultiplier = new fields.NumberField({ required: false, integer: true, initial: 0 });
@@ -138,6 +139,9 @@ get flavor() {
 
     if (this.doubleShotBonus !== 0) {
       rows.push({ label: localize('SYNTHICIDE.Roll.Card.DoubleShotBonus'), value: `+${this.doubleShotBonus} DMG` });
+    }
+    if (this.overwhelmedTargetBonus) {
+      rows.push({ label: localize('SYNTHICIDE.Roll.Card.OverwhelmedTargetBonus'), value: `+${this.overwhelmedTargetBonus} ATT` });
     }
     if (this.slugShotActive) {
       rows.push({ label: localize('SYNTHICIDE.Roll.Card.SlugShotMode'), value: '+2 DMG' });

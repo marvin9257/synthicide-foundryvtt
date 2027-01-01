@@ -4497,6 +4497,9 @@ body:is(.synthicide-style-bold, .synthicide-style-cyberpunk) .synthicide .items-
 :is(body.theme-dark, .theme-dark) ol.chat-log .chat-message .message-header .message-sender {
   color: var(--synthicide-c-tan, #c9c7b8);
 }
+:is(body.theme-dark, .theme-dark) ol.chat-log .chat-message .message-header :is(.flavor-text, .whisper-to) {
+  color: var(--synthicide-c-tan, #c9c7b8);
+}
 :is(body.theme-dark, .theme-dark) ol.chat-log .chat-message .message-metadata,
 :is(body.theme-dark, .theme-dark) ol.chat-log .chat-message .message-timestamp {
   color: var(--synthicide-c-beige, #b5b3a4);

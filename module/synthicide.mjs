@@ -200,10 +200,15 @@ Hooks.once('init', function () {
   CONFIG.Canvas.rulerClass = SynthicideVirtualRuler;
   CONFIG.Token.rulerClass = SynthicideVirtualTokenRuler;
 
-  CONFIG.statusEffects[SYNTHICIDE.STATUS_DEFENDING] = {
-    id: SYNTHICIDE.STATUS_DEFENDING,
+  CONFIG.statusEffects[SYNTHICIDE.DEFEND.STATUS] = {
+    id: SYNTHICIDE.DEFEND.STATUS,
     name: 'SYNTHICIDE.Status.Defending',
     img: 'icons/svg/shield.svg',
+  };
+  CONFIG.statusEffects[SYNTHICIDE.OVERWHELMED.STATUS] = {
+    id: SYNTHICIDE.OVERWHELMED.STATUS,
+    name: 'SYNTHICIDE.Status.Overwhelmed',
+    img: 'icons/svg/explosion.svg',
   };
 
   // Register extened ActiveEffects and custom config sheet

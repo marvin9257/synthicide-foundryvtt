@@ -50,6 +50,10 @@ export class BaseCardSystemData extends foundry.abstract.TypeDataModel {
     };
   }
 
+  get rollsToRender() {
+    return this.parent?.rolls ?? [];
+  }
+
   /**
    * Centralized UI HTML Enrichment Pass.
    * Inherited automatically by all card subclasses.
@@ -70,8 +74,9 @@ export class BaseCardSystemData extends foundry.abstract.TypeDataModel {
     };
 
     // 3. Render embedded dice collections via core frameworks reactively
-    if (this.parent?.rolls?.length) {
-      context.rollHtml = await Promise.all(this.parent.rolls.map(r => r.render())).then(htmls => htmls.join(""));
+    const rolls = this.rollsToRender;
+    if (rolls.length) {
+      context.rollHtml = await Promise.all(rolls.map(r => r.render())).then(htmls => htmls.join(""));
     } else {
       context.rollHtml = "";
     }

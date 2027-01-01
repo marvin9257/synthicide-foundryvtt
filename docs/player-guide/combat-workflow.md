@@ -56,7 +56,7 @@ Example: if Force Barrier has a positive current value and recovery rate, it can
 
 ## Defend
 
-To defend, spend 1 AP and turn on the **Defending** status from your token's HUD. The system gives +1 Armor Defense (AD) against attacks aimed at you, and clears the status when your next combat turn starts.
+To defend, spend 1 AP and turn on the **Defending** status from your token's HUD. The system gives +1 Armor Defense (AD) against attacks aimed at you, and clears the status at the start of your next combat turn. A status already active before your first turn also clears at the start of that turn.
 
 ### Automatic
 
@@ -76,7 +76,19 @@ You must target exactly one token before opening the attack dialog.
 5. **Combat ends or is not running:** Turn off the status yourself.
 6. **Traits and shields:** Apply AP discounts (Cover Hugging, Shield Mastery) yourself. Add the extra AD from greater Hustle to the target AD in the attack dialog. Resolve the ballistic shield's cover for an ally at the table.
 
-The preview does not say how long Defend lasts. Ending it at the start of your next turn is the system's interpretation.
+The rules do not say how long Defend lasts. Ending it at the start of your next turn is the system's interpretation. A character normally defends during their turn, so the status remains until their turn in the next round. If it is manually active before combat or applied during a surprise turn, the system clears it at the next tracked turn start, including the first turn of round 1. The GM can adjust the status for a different ruling.
+
+## Overwhelmed
+
+Apply **Overwhelmed** manually from the token HUD. The system applies -2 to initiative, action rolls, and shocking strike checks, and adds +1 against an overwhelmed target on weapon attacks, spread collateral, and thrown demolition blasts. The bonus is checked separately for each affected token; the system does not distinguish allies from enemies. Neither modifier changes damage.
+
+At the start of an overwhelmed combatant's turn, the system subtracts 1 AP after the AP reset and clears the status. If it is applied during or after their turn, the roll modifiers apply immediately and the AP penalty waits until their next turn. If applied before their turn, including by another combatant earlier in round 1, it clears and costs 1 AP at that upcoming turn start. Turn-start automation requires a GM to be connected.
+
+The rules do not explicitly settle how Overwhelmed works outside battle or when it was applied before combat. The system treats the first tracked combat turn as the next turn: the status affects initiative if it is still active when initiative is rolled, then costs 1 AP and clears at that turn's start. The same applies if it was inflicted during a surprise turn before round 1. Outside combat, the GM decides its duration and when to clear it manually.
+
+For a persistent or multi-turn effect, the GM must track its duration and reapply the status manually after each turn starts if it continues. Resolve takedown-specific duration and roll exceptions manually.
+
+Apply target bonuses on non-attack rolls manually. Arbitrary item formulas do not automatically apply the Overwhelmed roll penalty. Planted explosive detonations do not have a per-target detonation workflow; resolve them manually.
 
 ## Cinder and Force Barrier Rulings
 

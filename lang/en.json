@@ -934,7 +934,8 @@
         "psycherProjector": "Psycher, Projector",
         "psycherRevelator": "Psycher, Revelator",
         "sneak": "Sneak",
-        "starvationPenalty": "Starvation Penalty"
+        "starvationPenalty": "Starvation Penalty",
+        "overwhelmed": "Overwhelmed"
       },
       "Card": {
         "TitleChallenge": "Challenge Roll",
@@ -966,10 +967,11 @@
         "ShieldBonus": "Shield Bonus",
         "EffectiveArmor": "Effective Armor",
         "AttackBonus": "ATT Bonus",
-        "BaseAttackBonus": "Base ATT Bonus",
+        "BaseAttackBonus": "Weapon ATT Bonus",
         "BaseDamageBonus": "Base DMG Bonus",
         "Setup": "Setup",
         "DefendBonus": "Defend Bonus",
+        "OverwhelmedTargetBonus": "Overwhelmed Target",
         "RangeModifier": "Range Modifier",
         "RangeIncrement": "Range Increment",
         "Distance": "Distance (Zones)",
@@ -1088,7 +1090,8 @@
       }
     },
     "Status": {
-      "Defending": "Defending"
+      "Defending": "Defending",
+      "Overwhelmed": "Overwhelmed"
     },
     "Effect": {
       "Source": "Source",

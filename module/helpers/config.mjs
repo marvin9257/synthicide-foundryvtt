@@ -589,8 +589,17 @@ SYNTHICIDE.WEAPON_MODIFICATIONS = {
 
 SYNTHICIDE.ARC_BONUS = 2; // Flat bonus applied to attacks with the Arc feature
 
-SYNTHICIDE.DEFEND_AD_BONUS = 1;
-SYNTHICIDE.STATUS_DEFENDING = 'defending';
+SYNTHICIDE.DEFEND = {
+  STATUS: 'defending',
+  AD_BONUS: 1,
+};
+
+SYNTHICIDE.OVERWHELMED = {
+  STATUS: 'overwhelmed',
+  ROLL_PENALTY: -2,
+  TARGET_BONUS: 1,
+  AP_PENALTY: -1,
+};
 
 SYNTHICIDE.WEAPON_AMMO = {
   none: "SYNTHICIDE.Item.Weapon.Ranged.Ammo.None",
